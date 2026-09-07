@@ -55,6 +55,8 @@ export class D3Renderer implements RendererAdapter {
 
   private _isHidden: boolean = false;
   private _skipAnimations: boolean = false;
+  private _lastRenderTime: number = 0;
+  private _rapidUpdateTimer: any = null;
   private _renderRafId: number | null = null;
   private _pendingRenderArgs: { root: TreeNode; positions: Map<string, Position>; isDarkMode: boolean } | null = null;
   private _imageStoreUnsubscribe: (() => void) | null = null;
@@ -63,6 +65,10 @@ export class D3Renderer implements RendererAdapter {
   private _imageHrefCache = new WeakMap<SVGImageElement, string>();
 
   public onTransform?: (transform: Transform) => void;
+
+  public get animationDuration(): number {
+    return this._skipAnimations ? 0 : this.config.animationDuration;
+  }
 
   /**
    * Node configuration
@@ -103,9 +109,7 @@ export class D3Renderer implements RendererAdapter {
   private transition<T extends d3.BaseType, U, TElement extends d3.BaseType, TDatum>(
     sel: d3.Selection<T, U, TElement, TDatum>
   ): d3.Transition<T, U, TElement, TDatum> {
-    return this._skipAnimations
-      ? sel.transition().duration(0)
-      : sel.transition().duration(this.config.animationDuration);
+    return sel.transition().duration(this.animationDuration);
   }
 
   /**
@@ -292,6 +296,19 @@ export class D3Renderer implements RendererAdapter {
     if (!this.g || !this.svg || !root || !positions) {
       if (!root || !positions) this.clear();
       return;
+    }
+
+    const now = Date.now();
+    const isRapidUpdate = (now - this._lastRenderTime) < 250;
+    this._lastRenderTime = now;
+
+    if (isRapidUpdate) {
+      this._skipAnimations = true;
+      if (this._rapidUpdateTimer) clearTimeout(this._rapidUpdateTimer);
+      this._rapidUpdateTimer = setTimeout(() => {
+        this._skipAnimations = false;
+        this._rapidUpdateTimer = null;
+      }, 250);
     }
 
     if (this._isHidden) {
@@ -1142,7 +1159,7 @@ export class D3Renderer implements RendererAdapter {
     // EXIT: fly to the nearest visible ancestor (only for actual tree removals, not culling)
     nodeGroups.exit()
       .transition()
-      .duration(this.config.animationDuration)
+      .duration(this.animationDuration)
       .ease(d3.easeCubicOut)
       .attr('opacity', 0)
       .attr('transform', (d: any) => {
@@ -1263,7 +1280,7 @@ export class D3Renderer implements RendererAdapter {
       })
       .interrupt()
       .transition()
-      .duration(this.config.animationDuration)
+      .duration(this.animationDuration)
       .ease(d3.easeCubicOut)
       .attr('opacity', 1)
       .attr('transform', (d) => {
@@ -1363,7 +1380,7 @@ export class D3Renderer implements RendererAdapter {
           textOffset = yOffset + textH / 2;
         }
 
-        const duration = thisRenderer.config.animationDuration;
+        const duration = thisRenderer.animationDuration;
         textElement.interrupt().transition()
           .duration(duration)
           .ease(d3.easeCubicOut)
@@ -1570,7 +1587,7 @@ export class D3Renderer implements RendererAdapter {
       })
     // Render images and note blocks below node text with unified timing
     update.each(function (d) {
-      const duration = thisRenderer.config.animationDuration;
+      const duration = thisRenderer.animationDuration;
       const staggerDelay = (d.depth || 0) * thisRenderer.config.staggerDelay;
 
       // Image rendering logic
@@ -1654,7 +1671,7 @@ export class D3Renderer implements RendererAdapter {
     update.select('clipPath rect')
       .interrupt()
       .transition()
-      .duration(this.config.animationDuration)
+      .duration(this.animationDuration)
       .ease(d3.easeCubicOut)
       .delay(0)
       .attr('width', (d) => (d as any).metadata?.width || 0)
@@ -1675,7 +1692,7 @@ export class D3Renderer implements RendererAdapter {
       .attr('rx', this.config.borderRadius)
       .attr('ry', this.config.borderRadius)
       .transition()
-      .duration(this.config.animationDuration)
+      .duration(this.animationDuration)
       .ease(d3.easeCubicOut)
       .delay(0)
       .attr('width', (d) => (d as any).metadata?.width || 0)
@@ -1741,7 +1758,7 @@ export class D3Renderer implements RendererAdapter {
       })
       .merge(indicator as any)
       .transition() // Use a new transition for enter/update
-      .duration(this.config.animationDuration)
+      .duration(this.animationDuration)
       .ease(d3.easeCubicOut)
       .delay((d) => (d.depth || 0) * this.config.staggerDelay)
       .attr('cx', (d) => {
@@ -2367,7 +2384,7 @@ export class D3Renderer implements RendererAdapter {
 
     linkPaths.exit()
       .transition()
-      .duration(this.config.animationDuration)
+      .duration(this.animationDuration)
       .ease(d3.easeCubicOut)
       .attr('stroke-opacity', 0)
       .attr('d', (data: any) => {
@@ -2535,7 +2552,7 @@ export class D3Renderer implements RendererAdapter {
       .style('display', (d) => (visibleIds.has(d.source.id) && visibleIds.has(d.target.id)) ? null : 'none');
 
     update.transition()
-      .duration(this.config.animationDuration)
+      .duration(this.animationDuration)
       .ease(d3.easeCubicOut)
       .delay((d) => (d.target.depth || 0) * this.config.staggerDelay)
       .attr('d', sideAwareDiagonal)

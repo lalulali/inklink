@@ -2,7 +2,7 @@
   "name": "inklink",
   "displayName": "Inklink",
   "description": "Instantly visualize any Markdown file as a live, interactive mindmap. Features bidirectional navigation, multiple layouts, and professional export options.",
-  "version": "0.2.2",
+  "version": "0.2.5",
   "license": "MIT",
   "publisher": "ChrisHadi",
   "author": {
@@ -144,7 +144,8 @@
     "dev:extension": "tsc -watch -p ./",
     "dev:webview": "vite",
     "build:webview": "vite build",
-    "build:extension": "tsc -p ./"
+    "build:extension": "tsc -p ./",
+    "package": "npm run build && npx @vscode/vsce package"
   },
   "devDependencies": {
     "@types/node": "^20.x",

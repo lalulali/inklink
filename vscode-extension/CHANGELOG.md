@@ -2,6 +2,28 @@
 
 All notable changes to the "inklink" extension will be documented in this file.
 
+## [0.2.5] - 2026-09-07
+
+### Performance & Improvements
+
+- **Real-Time Text Streaming Optimization** — Eliminated delay and lag when typing fast in Markdown files.
+  - Implemented 50ms leading-edge + trailing-edge streaming throttle with synchronous in-memory text reading.
+  - Added smart selection suppression during typing to prevent cursor movements from triggering camera zoom transitions.
+  - Added requestAnimationFrame message coalescing and markdown parser instance reuse in the webview.
+  - Eliminated D3 animation tweening overhead during rapid text updates for synchronous 60 FPS mindmap updates.
+
+## [0.2.4] - 2026-05-21
+
+### Bug Fixes
+
+- **Bidirectional Navigation Restored** — Fixed an issue where the mindmap failed to sync with the editor cursor and double-clicking nodes failed to reveal the line. The extension now correctly interfaces with the new parser's line indexing metadata.
+
+## [0.2.3] - 2026-05-21
+
+### Bug Fixes
+
+- **Editor Sync** — Fixed an issue where typing in the editor would cause expanded nodes to randomly collapse. The mind map now correctly preserves your collapsed states while you type.
+
 ## [0.2.2] - 2026-04-26
 
 ### Mobile UX & Accessibility

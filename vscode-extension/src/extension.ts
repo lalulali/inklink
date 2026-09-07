@@ -139,6 +139,15 @@ class InklinkPanel {
     private _pendingLayout: string | undefined;
     private _programmaticRevealTimeout: any;
     private _isProgrammaticReveal = false;
+    private _contentThrottleTimer: any;
+    private _lastContentSendTime = 0;
+    private _lastSentContent: string | undefined;
+    private _pendingDocument: vscode.TextDocument | undefined;
+    private _lastDocumentChangeTime = 0;
+    private _selectionDebounceTimer: any;
+    private _lastFocusedLine: number | undefined;
+    private readonly CONTENT_THROTTLE_MS = 50; // 20 fps streaming updates
+    private readonly SELECTION_DEBOUNCE_MS = 60;
     public static getActivePanel(): InklinkPanel | undefined {
         for (const panel of InklinkPanel._panels.values()) {
             if (panel._panel.active) {
@@ -371,10 +380,7 @@ class InklinkPanel {
                 }
 
                 const line = e.selections[0].active.line;
-                this._panel.webview.postMessage({
-                    command: 'focusLine',
-                    line: line
-                });
+                this._handleSelectionChange(line);
             }
         }, null, this._disposables);
 
@@ -386,14 +392,14 @@ class InklinkPanel {
                     this._revealDecoration.dispose();
                     this._revealDecoration = undefined;
                 }
-                this._sendInitialContent();
+                this._handleDocumentChange(e.document);
             }
         }, null, this._disposables);
 
         // Listen for document saves
         vscode.workspace.onDidSaveTextDocument(document => {
             if (document.uri.toString() === this._fileUri.toString()) {
-                this._sendInitialContent();
+                this._handleDocumentChange(document);
             }
         }, null, this._disposables);
     }
@@ -458,6 +464,18 @@ class InklinkPanel {
     }
 
     public dispose() {
+        if (this._contentThrottleTimer) {
+            clearTimeout(this._contentThrottleTimer);
+            this._contentThrottleTimer = undefined;
+        }
+        if (this._selectionDebounceTimer) {
+            clearTimeout(this._selectionDebounceTimer);
+            this._selectionDebounceTimer = undefined;
+        }
+        if (this._programmaticRevealTimeout) {
+            clearTimeout(this._programmaticRevealTimeout);
+            this._programmaticRevealTimeout = undefined;
+        }
         InklinkPanel._panels.delete(this._fileUri.toString());
         this._panel.dispose();
         while (this._disposables.length) {
@@ -470,18 +488,94 @@ class InklinkPanel {
         this._panel.webview.html = this._getHtmlForWebview(this._panel.webview);
     }
 
+    private _handleDocumentChange(document: vscode.TextDocument) {
+        this._lastDocumentChangeTime = Date.now();
+        this._pendingDocument = document;
+
+        const now = Date.now();
+        const elapsed = now - this._lastContentSendTime;
+
+        if (elapsed >= this.CONTENT_THROTTLE_MS) {
+            // First keystroke after pause or throttle window passed -> send immediately
+            if (this._contentThrottleTimer) {
+                clearTimeout(this._contentThrottleTimer);
+                this._contentThrottleTimer = undefined;
+            }
+            this._flushContentUpdate();
+        } else if (!this._contentThrottleTimer) {
+            // Schedule trailing update for when throttle window closes
+            const remaining = this.CONTENT_THROTTLE_MS - elapsed;
+            this._contentThrottleTimer = setTimeout(() => {
+                this._contentThrottleTimer = undefined;
+                this._flushContentUpdate();
+            }, remaining);
+        }
+    }
+
+    private _flushContentUpdate() {
+        if (!this._pendingDocument) return;
+        const document = this._pendingDocument;
+        this._pendingDocument = undefined;
+
+        const content = document.getText();
+        if (content === this._lastSentContent) return;
+
+        this._lastSentContent = content;
+        this._lastContentSendTime = Date.now();
+
+        const fileName = this._fileUri.scheme === 'untitled' ? 'Untitled' : path.basename(this._fileUri.fsPath);
+
+        this._panel.webview.postMessage({
+            command: 'setContent',
+            content: content,
+            fileName: fileName,
+            fileUri: this._fileUri.toString(),
+            isStreaming: true
+        });
+    }
+
+    private _handleSelectionChange(line: number) {
+        // Suppress cursor follow if the change was caused by recent typing (within 300ms)
+        if (Date.now() - this._lastDocumentChangeTime < 300) {
+            return;
+        }
+
+        if (this._lastFocusedLine === line) {
+            return;
+        }
+
+        if (this._selectionDebounceTimer) {
+            clearTimeout(this._selectionDebounceTimer);
+        }
+
+        this._selectionDebounceTimer = setTimeout(() => {
+            this._selectionDebounceTimer = undefined;
+            if (Date.now() - this._lastDocumentChangeTime < 300) {
+                return;
+            }
+            this._lastFocusedLine = line;
+            this._panel.webview.postMessage({
+                command: 'focusLine',
+                line: line
+            });
+        }, this.SELECTION_DEBOUNCE_MS);
+    }
+
     private async _sendInitialContent() {
         try {
             // Use openTextDocument which handles untitled files and dirty buffers correctly
             const document = await vscode.workspace.openTextDocument(this._fileUri);
             const content = document.getText();
+            this._lastSentContent = content;
+            this._lastContentSendTime = Date.now();
             const fileName = this._fileUri.scheme === 'untitled' ? 'Untitled' : path.basename(this._fileUri.fsPath);
 
             this._panel.webview.postMessage({
                 command: 'setContent',
                 content: content,
                 fileName: fileName,
-                fileUri: this._fileUri.toString()
+                fileUri: this._fileUri.toString(),
+                isStreaming: false
             });
         } catch (err) {
             vscode.window.showErrorMessage(`Failed to read file content: ${err}`);

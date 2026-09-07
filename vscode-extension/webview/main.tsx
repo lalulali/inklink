@@ -28,6 +28,8 @@ import { getVsCodeApi } from '@platform/vscode';
 
 import { ImageOverlay } from '@/components/image-overlay';
 
+const markdownParser = createMarkdownParser();
+
 /**
  * VS Code Webview Entry Component
  * Reuses core Inklink components but connects to the extension host
@@ -35,38 +37,111 @@ import { ImageOverlay } from '@/components/image-overlay';
  */
 const App = () => {
     const [isReady, setIsReady] = useState(false);
+    const pendingMessageRef = React.useRef<any>(null);
+    const contentRafRef = React.useRef<number | null>(null);
+    const lastSavedUriRef = React.useRef<string | null>(null);
 
     useEffect(() => {
         // Initialize VS Code API
         const vscode = getVsCodeApi();
+
+        const processContent = (message: any) => {
+            const currentState = globalState.getState();
+            if (currentState.markdown === message.content && currentState.tree !== null) {
+                return;
+            }
+
+            let tree = null;
+            try {
+                tree = markdownParser.parse(message.content);
+                
+                // PRESERVE COLLAPSED STATES
+                if (currentState.tree && tree) {
+                    const states = new Map<string, { collapsed: boolean; codeBlocks?: boolean[]; quoteBlocks?: boolean[]; tableBlocks?: boolean[] }>();
+                    const traverseOld = (n: any) => {
+                        states.set(n.id, {
+                            collapsed: n.collapsed,
+                            codeBlocks: n.metadata?.codeBlocks?.map((b: any) => b.expanded),
+                            quoteBlocks: n.metadata?.quoteBlocks?.map((b: any) => b.expanded),
+                            tableBlocks: n.metadata?.tableBlocks?.map((b: any) => b.expanded),
+                        });
+                        n.children?.forEach(traverseOld);
+                    };
+                    traverseOld(currentState.tree);
+
+                    const traverseNew = (n: any) => {
+                        if (states.has(n.id)) {
+                            const oldState = states.get(n.id)!;
+                            n.collapsed = oldState.collapsed;
+
+                            if (oldState.codeBlocks && n.metadata?.codeBlocks) {
+                                n.metadata.codeBlocks.forEach((b: any, i: number) => {
+                                    if (oldState.codeBlocks![i] !== undefined) {
+                                        b.expanded = oldState.codeBlocks![i];
+                                    }
+                                });
+                            }
+
+                            if (oldState.quoteBlocks && n.metadata?.quoteBlocks) {
+                                n.metadata.quoteBlocks.forEach((b: any, i: number) => {
+                                    if (oldState.quoteBlocks![i] !== undefined) {
+                                        b.expanded = oldState.quoteBlocks![i];
+                                    }
+                                });
+                            }
+
+                            if (oldState.tableBlocks && n.metadata?.tableBlocks) {
+                                n.metadata.tableBlocks.forEach((b: any, i: number) => {
+                                    if (oldState.tableBlocks![i] !== undefined) {
+                                        b.expanded = oldState.tableBlocks![i];
+                                    }
+                                });
+                            }
+                        }
+                        n.children?.forEach(traverseNew);
+                    };
+                    traverseNew(tree);
+                }
+
+                ColorManager.assignBranchColors(tree);
+            } catch (e) {
+                // If empty, tree remains null which triggers the empty state UI
+                console.log('Inklink: Content is empty or invalid, showing empty state');
+            }
+
+            globalState.setState({ 
+                markdown: message.content,
+                tree: tree,
+                currentFile: { 
+                    handle: undefined, 
+                    path: message.fileName,
+                    name: message.fileName.split('/').pop() || ''
+                }
+            });
+
+            // Save state for VS Code to restore after restart (only when fileUri changes)
+            if (message.fileUri && message.fileUri !== lastSavedUriRef.current) {
+                lastSavedUriRef.current = message.fileUri;
+                vscode.setState({ fileUri: message.fileUri });
+            }
+        };
 
         // Listen for messages from the extension host
         const handleMessage = (event: MessageEvent) => {
             const message = event.data;
             switch (message.command) {
                 case 'setContent': {
-                    const parser = createMarkdownParser();
-                    let tree = null;
-                    try {
-                        tree = parser.parse(message.content);
-                        ColorManager.assignBranchColors(tree);
-                    } catch (e) {
-                        // If empty, tree remains null which triggers the empty state UI
-                        console.log('Inklink: Content is empty or invalid, showing empty state');
+                    pendingMessageRef.current = message;
+                    if (contentRafRef.current === null) {
+                        contentRafRef.current = requestAnimationFrame(() => {
+                            contentRafRef.current = null;
+                            if (pendingMessageRef.current) {
+                                const msg = pendingMessageRef.current;
+                                pendingMessageRef.current = null;
+                                processContent(msg);
+                            }
+                        });
                     }
-
-                    globalState.setState({ 
-                        markdown: message.content,
-                        tree: tree,
-                        currentFile: { 
-                            handle: undefined, 
-                            path: message.fileName,
-                            name: message.fileName.split('/').pop() || ''
-                        }
-                    });
-
-                    // Save state for VS Code to restore after restart
-                    vscode.setState({ fileUri: message.fileUri });
                     break;
                 }
                 case 'setLayout': {
@@ -74,9 +149,8 @@ const App = () => {
                     break;
                 }
                 case 'focusLine': {
-                    const nodeId = `line_${message.line}`;
                     window.dispatchEvent(new CustomEvent('inklink-canvas-focus-node', { 
-                        detail: { nodeId } 
+                        detail: { lineIndex: message.line } 
                     }));
                     break;
                 }
@@ -88,10 +162,9 @@ const App = () => {
         };
 
         const handleEditorRevealEvent = (e: any) => {
-            const nodeId = e.detail.nodeId;
-            if (nodeId && nodeId.startsWith('line_')) {
-                const line = parseInt(nodeId.replace('line_', ''), 10);
-                vscode.postMessage({ command: 'revealLine', line });
+            const sourceLine = e.detail.sourceLine;
+            if (typeof sourceLine === 'number' && sourceLine >= 0) {
+                vscode.postMessage({ command: 'revealLine', line: sourceLine });
             }
         };
 
@@ -104,6 +177,10 @@ const App = () => {
         setIsReady(true);
 
         return () => {
+            if (contentRafRef.current !== null) {
+                cancelAnimationFrame(contentRafRef.current);
+                contentRafRef.current = null;
+            }
             window.removeEventListener('message', handleMessage);
             window.removeEventListener('inklink-editor-toggle', handleEditorToggleEvent);
             window.removeEventListener('inklink-editor-reveal', handleEditorRevealEvent);

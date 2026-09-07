@@ -285,9 +285,11 @@ export function Canvas() {
           globalState.setState({ selectedNode: targetNodeId });
         }, 150);
       } else if (newTree) {
-        // If node was already expanded, skip state update and focus immediately
-        (rendererRef.current as any).focusNode?.(targetNodeId, true);
-        globalState.setState({ selectedNode: targetNodeId });
+        // If node was already expanded, skip state update and focus immediately only if not already selected
+        if (s.selectedNode !== targetNodeId) {
+          (rendererRef.current as any).focusNode?.(targetNodeId, true);
+          globalState.setState({ selectedNode: targetNodeId });
+        }
       }
     };
 

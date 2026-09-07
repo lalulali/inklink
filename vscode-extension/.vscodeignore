@@ -16,6 +16,8 @@ tailwind.config.js
 .kiro/**
 *.vsix
 npm-debug.log*
+temp_compare/**
+.dirac-symbol-index/**
 
 # Dependencies (vsce handles this, but it's good for clarity)
 # node_modules/**
