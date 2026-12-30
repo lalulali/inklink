@@ -30,6 +30,12 @@ export const LAYOUT_CONFIG = {
   // Maximum node width for the root node (depth 0)
   ROOT_MAX_WIDTH: 300,
 
+  // Maximum width for all nodes before wrapping
+  MAX_NODE_WIDTH: 800,
+
+  // Hanging indent (px) applied to wrapped continuation lines in mindmap nodes
+  WRAP_INDENT: 12,
+
   // Image Thumbnail Constraints
   IMAGE: {
     MAX_WIDTH: 180,       // Max allowed width for thumbnails

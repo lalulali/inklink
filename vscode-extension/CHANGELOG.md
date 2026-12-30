@@ -2,6 +2,21 @@
 
 All notable changes to the "inklink" extension will be documented in this file.
 
+## [0.2.6] - 2026-09-28
+
+### New Features
+
+- **Citations as Clickable Links** — Footnote references `[N]` in mindmap nodes are now clickable links. Clicking shows a tooltip with the footnote text. If the footnote contains a link: http(s) URLs open in the browser; local file paths reveal the file in the VS Code editor (with line number if specified). Footnote definitions no longer appear as mindmap nodes.
+- **Node Width Limit** — All nodes now wrap at 800px maximum width with a 12px hanging indent on continuation lines for readability.
+
+### Bug Fixes
+
+- **Citation Rendering** — Fixed citations rendering as doubled text (e.g., `[49]49`) due to a capturing group in the split regex.
+- **Citations Surviving Restart** — Fixed auto-save wiping all `[^N]` footnote definitions on restart: `serialize()` now re-appends the footnote definitions that the parser strips from the tree, so recovery snapshots, file auto-save, and session restore keep citations intact.
+- **Tooltip Links** — Citation popups now render footnote markdown links as clickable links (`file.md:5-7` opens in the editor on click); line ranges are displayed correctly.
+- **File Link Opening** — Fixed `file://` URI prefix not being stripped before passing to VS Code's file opener, causing "No application found to open URL" errors.
+- **Minimap Visibility** — Fixed minimap not appearing in the VS Code webview due to the StatusBar being inside the canvas container instead of outside it.
+
 ## [0.2.5] - 2026-09-07
 
 ### Performance & Improvements

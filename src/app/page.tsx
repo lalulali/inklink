@@ -15,6 +15,7 @@ import { ImageOverlay } from "@/components/image-overlay";
 import { SearchPanel } from "@/components/search-panel";
 import { KeyboardHandler } from "@/components/keyboard-handler";
 import { StatusBar } from "@/components/status-bar";
+import { CitationTooltip } from "@/components/citation-tooltip";
 import { Toaster } from "@/components/ui/toaster";
 import { MarkdownEditor } from "@/components/markdown-editor";
 import { FilePermissionDialog } from "@/components/file-permission-dialog";
@@ -183,6 +184,9 @@ export default function Home() {
           
           {/* Navigation Context / Overview */}
           <Minimap />
+
+          {/* Citation footnote tooltip */}
+          <CitationTooltip />
         </div>
       </div>
 

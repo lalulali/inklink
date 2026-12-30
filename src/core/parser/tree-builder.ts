@@ -12,6 +12,7 @@ import {
   calculateIndentLevel,
   IndentationError,
 } from './indentation';
+import { extractFootnotes } from './citations';
 
 /**
  * Persistent map from structural path-key → stable node ID.
@@ -69,9 +70,13 @@ export function buildTree(
     throw new TreeBuildError('Cannot build tree from empty input', -1);
   }
 
+  // Extract footnote definitions ([^N]: ...) — they should not become mindmap nodes
+  const { footnotes, cleanLines } = extractFootnotes(lines);
+  const citationDefs = Array.from(footnotes.values());
+
   // Pre-process to find the baseline depth (first non-empty line)
   let firstLineDepth = -1;
-  for (const line of lines) {
+  for (const line of cleanLines) {
     if (line.text.trim().length > 0) {
       firstLineDepth = calculateIndentLevel(line.text, indentType, indentSize);
       break;
@@ -92,8 +97,8 @@ export function buildTree(
   // Collect all path-keys used in this parse so we can prune stale entries afterwards.
   const usedPathKeys: Set<string> = new Set();
 
-  for (let i = 0; i < lines.length; i++) {
-    const { text: line } = lines[i];
+  for (let i = 0; i < cleanLines.length; i++) {
+    const { text: line } = cleanLines[i];
     const trimmed = line.trimStart();
     
     // Toggle fenced state
@@ -104,8 +109,8 @@ export function buildTree(
       // unless it's the very first line of a new node.
     }
 
-    // Preserve blank lines inside fenced blocks or nodes; otherwise skip if at top level and empty
-    if (trimmed.length === 0 && !isFenced && orphans.length === 0) continue;
+    // Preserve blank lines inside fenced code blocks; skip separators elsewhere
+    if (trimmed.length === 0 && !isFenced) continue;
 
     let rawDepth = calculateIndentLevel(line, indentType, indentSize);
     
@@ -174,8 +179,8 @@ export function buildTree(
       // Attach the path-key so children can reference it.
       (node as any).__pathKey = pathKey;
       // Store which source line this node originated from (0-based index)
-      node.metadata.sourceLine = lines[i].index;
-      node.metadata.sourceLineEnd = lines[i].index;
+      node.metadata.sourceLine = cleanLines[i].index;
+      node.metadata.sourceLineEnd = cleanLines[i].index;
 
       if (orphans.length === 0) {
         orphans.push(node);
@@ -203,10 +208,10 @@ export function buildTree(
       let targetNode = stack[stack.length - 1];
       if (targetNode) {
           targetNode.content += '\n' + content;
-          targetNode.metadata.sourceLineEnd = lines[i].index;
+          targetNode.metadata.sourceLineEnd = cleanLines[i].index;
       } else if (orphans.length > 0) {
           orphans[orphans.length - 1].content += '\n' + content;
-          orphans[orphans.length - 1].metadata.sourceLineEnd = lines[i].index;
+          orphans[orphans.length - 1].metadata.sourceLineEnd = cleanLines[i].index;
       }
     }
   }
@@ -249,6 +254,7 @@ export function buildTree(
 
   if (orphans.length === 1) {
     const root = orphans[0];
+    root.metadata.citations = citationDefs;
     collapseDeepNodes(root, 0);
     return { root, lineCount: lines.length, maxDepth };
   }
@@ -266,6 +272,7 @@ export function buildTree(
     incrementDepth(o);
   });
 
+  virtualRoot.metadata.citations = citationDefs;
   collapseDeepNodes(virtualRoot, 0);
 
   return { root: virtualRoot, lineCount: lines.length, maxDepth: maxDepth + 1 };

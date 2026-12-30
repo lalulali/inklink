@@ -1,0 +1,25 @@
+# artifacts/output/sprint-status.yaml
+generated: 2026-09-28
+last_updated: 2026-12-30
+project: inklink
+project_key: inklink
+tracking_system: file-system
+phase: iteration
+
+# Phase-level status
+phases:
+  validation: skipped
+  discovery: skipped
+  research: skipped
+  strategy: skipped
+  architecture: skipped
+  planning: skipped
+  execution: skipped
+  launch: skipped
+  iteration: in-progress
+  documentation: pending
+  retro: pending
+
+# Story-level status (when in development)
+stories:
+  # US-001-feature-name: done

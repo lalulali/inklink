@@ -61,3 +61,91 @@ describe('MarkdownParser Node Initiator Rules', () => {
         expect(reParsed.children[0].children[0].content).toBe('Nested\nmore text');
     });
 });
+
+describe('Citation (footnote) round-trip', () => {
+    const parser = createMarkdownParser();
+
+    test('footnote definitions survive serialize (auto-save round-trip)', () => {
+        const markdown = `# Doc
+- Node with reference [1] here
+
+[^1]: [file.md](file:///tmp/file.md#L5-L7) & some note.`;
+
+        const root = parser.parse(markdown);
+        // Footnotes are stripped from the tree but attached as metadata
+        expect(root.metadata.citations).toHaveLength(1);
+        const allContent: string[] = [];
+        const walk = (n: any) => { allContent.push(n.content); n.children.forEach(walk); };
+        walk(root);
+        expect(allContent.join('\n')).not.toContain('[^1]:');
+
+        const serialized = parser.serialize(root);
+        // serialize must re-append them, or auto-save wipes citations on restart
+        expect(serialized).toContain('[^1]: [file.md](file:///tmp/file.md#L5-L7) & some note.');
+        expect(serialized).toContain('- Node with reference [1] here');
+
+        // Re-parse of the serialized form must recover the citation metadata
+        const reParsed = parser.parse(serialized);
+        expect(reParsed.metadata.citations).toHaveLength(1);
+        expect(reParsed.metadata.citations![0].id).toBe('1');
+        expect(reParsed.metadata.citations![0].link).toBe('file:///tmp/file.md#L5-L7');
+    });
+
+    test('multiple footnotes keep their ids and order', () => {
+        const markdown = `# Doc
+- A [2] and B [1]
+
+[^2]: Second.
+[^1]: First.`;
+
+        const root = parser.parse(markdown);
+        const serialized = parser.serialize(root);
+        const reParsed = parser.parse(serialized);
+
+        expect(reParsed.metadata.citations!.map(c => c.id)).toEqual(['2', '1']);
+    });
+
+    test('documents without footnotes serialize unchanged', () => {
+        const markdown = `# Doc
+- Plain node`;
+        const root = parser.parse(markdown);
+        expect(root.metadata.citations).toHaveLength(0);
+        expect(parser.serialize(root)).not.toContain('[^');
+    });
+
+    test('source lines stay aligned after footnote extraction', () => {
+        const markdown = `[^1]: note
+# Root
+- Child`;
+        const root = parser.parse(markdown);
+        expect(root.metadata.citations).toHaveLength(1);
+        expect(root.metadata.sourceLine).toBe(1);
+        expect(root.children[0].metadata.sourceLine).toBe(2);
+    });
+
+    test('fenced footnote-like text stays in the code block', () => {
+        const markdown = `# Root
+- Child
+  \`\`\`md
+  [^1]: literal code
+  \`\`\``;
+        const root = parser.parse(markdown);
+        expect(root.metadata.citations).toHaveLength(0);
+        expect(root.children[0].metadata.codeBlocks?.[0].code).toContain('[^1]: literal code');
+    });
+
+    test('blank separator lines are not appended to node content', () => {
+        const markdown = `# Root
+
+
+- A
+
+- B
+
+`;
+        const root = parser.parse(markdown);
+        expect(root.children[0].content).toBe('A');
+        expect(root.children[1].content).toBe('B');
+        expect(root.children[0].content).not.toContain('\n');
+    });
+});

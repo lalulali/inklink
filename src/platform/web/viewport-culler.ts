@@ -27,7 +27,8 @@ export class ViewportCuller {
     positions: Map<string, Position>,
     transform: Transform,
     viewportWidth: number,
-    viewportHeight: number
+    viewportHeight: number,
+    isVertical: boolean = false
   ): Set<string> {
     const visibleSet = new Set<string>();
     
@@ -39,15 +40,34 @@ export class ViewportCuller {
       maxX: (viewportWidth + this.buffer - transform.x) / transform.scale,
       maxY: (viewportHeight + this.buffer - transform.y) / transform.scale,
     };
+    const rootPos = positions.get(root.id) || { x: 0, y: 0 };
 
     const traverse = (node: TreeNode) => {
       const pos = positions.get(node.id);
       if (!pos) return;
 
+      const width = node.metadata.width || 0;
+      let minX: number;
+      let maxX: number;
+
+      if (isVertical || pos.x === rootPos.x) {
+        // Vertically layered/root nodes are anchored at their center.
+        minX = pos.x - width / 2;
+        maxX = pos.x + width / 2;
+      } else if (pos.x < rootPos.x) {
+        // Left-side nodes are anchored at their right edge.
+        minX = pos.x - width;
+        maxX = pos.x;
+      } else {
+        // Right-side nodes are anchored at their left edge.
+        minX = pos.x;
+        maxX = pos.x + width;
+      }
+
       const nodeBox: BoundingBox = {
-        minX: pos.x,
+        minX,
         minY: pos.y - (node.metadata.height / 2),
-        maxX: pos.x + node.metadata.width,
+        maxX,
         maxY: pos.y + (node.metadata.height / 2),
       };
 
@@ -76,4 +96,13 @@ export class ViewportCuller {
       a.maxY >= b.minY
     );
   }
+}
+
+
+/**
+ * A link is worth drawing when at least one endpoint is rendered.
+ * Requiring both hid connectors whenever an off-screen parent had an on-screen child.
+ */
+export function isLinkVisible(sourceId: string, targetId: string, visibleIds: Set<string>): boolean {
+  return visibleIds.has(sourceId) || visibleIds.has(targetId);
 }

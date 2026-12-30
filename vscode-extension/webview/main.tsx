@@ -8,6 +8,7 @@ import { KeyboardHandler } from '@components/keyboard-handler';
 import { Toolbar } from '@components/toolbar';
 import { Toaster } from '@components/ui/toaster';
 import { StatusBar } from '@components/status-bar';
+import { CitationTooltip } from '@components/citation-tooltip';
 import { WebPlatformProvider } from '@/platform/web/web-platform-context';
 import { ThemeProvider } from 'next-themes';
 import { createMarkdownParser } from '@/core/parser/markdown-parser';
@@ -205,12 +206,14 @@ const App = () => {
                     <div className="relative flex-1 overflow-hidden">
                         {/* SVG Drawing Surface */}
                         <Canvas />
-                        
+
                         {/* Overlays */}
                         <SearchPanel />
                         <Minimap />
-                        <StatusBar />
+                        <CitationTooltip />
                     </div>
+
+                    <StatusBar />
 
                     <KeyboardHandler />
                     <Toaster />

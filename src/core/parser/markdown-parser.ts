@@ -286,6 +286,21 @@ export class IndentationParser implements MarkdownParser {
     // Serialize starting from root
     serializeNode(root, 0);
 
+    // Re-append footnote definitions that were stripped from the tree during
+    // parsing (extractFootnotes). Without this, auto-save/file-save round-trips
+    // would permanently delete every [^N] citation definition.
+    const citations = root.metadata?.citations;
+    if (citations && citations.length > 0) {
+      lines.push('');
+      for (const cite of citations) {
+        const [firstLine, ...continuationLines] = cite.text.split('\n');
+        lines.push(`[^${cite.id}]: ${firstLine}`);
+        for (const continuation of continuationLines) {
+          lines.push(`    ${continuation}`);
+        }
+      }
+    }
+
     return lines.join('\n');
   }
 

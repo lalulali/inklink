@@ -7,7 +7,8 @@
 import * as d3 from 'd3';
 import { RendererAdapter } from '../adapters/renderer-adapter';
 import { TreeNode, Position, NodeChange, Transform } from '@/core/types';
-import { ViewportCuller } from './viewport-culler';
+import { ViewportCuller, isLinkVisible } from './viewport-culler';
+import { buildMeasureContentKey } from './measurement-cache-key';
 import { ColorManager, RendererColors } from '@/core/theme/color-manager';
 import { LAYOUT_CONFIG } from '@/core/layout/layout-config';
 import { imageDimensionStore } from '@/core/utils/image-store';
@@ -37,6 +38,7 @@ export class D3Renderer implements RendererAdapter {
   private lastPositions: Map<string, Position> | null = null;
   private lastCullingUpdate: number = 0;
   private highlightIds: Set<string> = new Set();
+  private citationIds: Set<string> = new Set();
   private selectedNodeId: string | null = null;
   private isVertical: boolean = false;
   private isDarkMode: boolean = false;
@@ -351,6 +353,7 @@ export class D3Renderer implements RendererAdapter {
 
     this.lastRoot = root;
     this.lastPositions = positions;
+    this.citationIds = new Set((root.metadata?.citations ?? []).map((citation) => citation.id));
 
     // Detect layout orientation from tree structure
     if (root.children.length > 0) {
@@ -448,7 +451,8 @@ export class D3Renderer implements RendererAdapter {
         positions,
         { x: t.x, y: t.y, scale: t.k },
         bounds.width,
-        bounds.height
+        bounds.height,
+        this.isVertical
       );
       // Always include root and direct children for stability
       allNodes.forEach(n => {
@@ -469,15 +473,7 @@ export class D3Renderer implements RendererAdapter {
    * Calculates a stable content key for a node to detect measurement cache invalidation.
    */
   private getMeasureContentKey(node: TreeNode): string {
-    const display = (node as any).metadata?.displayContent ?? node.content ?? '';
     const imageUrl = node.metadata.image?.url ?? '';
-    const codeCount = (node.metadata.codeBlocks ?? []).reduce((s: number, b: any) => s + (b.expanded ? 1 : 0) + b.code.length, 0);
-    const quoteCount = (node.metadata.quoteBlocks ?? []).reduce((s: number, b: any) => s + (b.expanded ? 1 : 0) + b.text.length, 0);
-    const tableContentKey = (node.metadata.tableBlocks ?? []).reduce((s: number, b: any) => {
-      const hLen = (b.headers ?? []).reduce((acc: number, h: string) => acc + (h?.length || 0), 0);
-      const rLen = (b.rows ?? []).reduce((acc: number, r: any[]) => acc + r.reduce((ra: number, c: any) => ra + (String(c)?.length || 0), 0), 0);
-      return s + (b.expanded ? 1 : 0) + hLen + rLen;
-    }, 0);
     // Include image dimension state so the cache is busted once the image loads
     let imageState = 'none';
     if (imageUrl) {
@@ -490,7 +486,7 @@ export class D3Renderer implements RendererAdapter {
         imageState = 'pending';
       }
     }
-    return `${node.depth}|${display.length}|${imageUrl}|${imageState}|${codeCount}|${quoteCount}|${tableContentKey}|v7`;
+    return buildMeasureContentKey(node, imageState);
   }
 
   /**
@@ -523,7 +519,7 @@ export class D3Renderer implements RendererAdapter {
     const fontSize = this.getFontSize(depth);
     const fontWeight = this.getFontWeight(depth);
     const lineHeight = this.getLineHeight(depth);
-    const rootMaxW = (depth === 0 ? LAYOUT_CONFIG.ROOT_MAX_WIDTH : Infinity) - (this.config.padding.x * 2);
+    const rootMaxW = (depth === 0 ? LAYOUT_CONFIG.ROOT_MAX_WIDTH : LAYOUT_CONFIG.MAX_NODE_WIDTH) - (this.config.padding.x * 2);
 
     if (ctx) ctx.font = `${fontWeight} ${fontSize}px Inter, sans-serif`;
 
@@ -536,7 +532,7 @@ export class D3Renderer implements RendererAdapter {
     const displayLines = this.wrapText(displayContent, rootMaxW, fontSize, fontWeight);
     let maxWidth = 0;
 
-    displayLines.forEach(line => {
+    displayLines.forEach((line, i) => {
       const segments = parseMarkdownLine(line);
       let lineWidth = 0;
       segments.forEach(seg => {
@@ -551,7 +547,7 @@ export class D3Renderer implements RendererAdapter {
           lineWidth += seg.text.length * (segFontSize * 0.6);
         }
       });
-      maxWidth = Math.max(maxWidth, lineWidth);
+      maxWidth = Math.max(maxWidth, lineWidth + (i > 0 ? LAYOUT_CONFIG.WRAP_INDENT : 0));
     });
 
     const hasText = displayContent.length > 0;
@@ -1061,6 +1057,7 @@ export class D3Renderer implements RendererAdapter {
   private nodeToggleCallback: (nodeId: string) => void = () => { };
   private nodeUpdateCallback: (nodeId: string) => void = () => { };
   private nodeLinkClickCallback: (url: string) => void = () => { };
+  private nodeCitationClickCallback: (citationId: string) => void = () => { };
   private nodeImageClickCallback: (url: string, alt?: string, link?: string) => void = () => { };
   private blockToggleCallback: (nodeId: string) => void = () => { };
 
@@ -1099,6 +1096,13 @@ export class D3Renderer implements RendererAdapter {
    */
   onNodeLinkClick(callback: (url: string) => void): void {
     this.nodeLinkClickCallback = callback;
+  }
+
+  /**
+   * Register callback for citation click events
+   */
+  onNodeCitationClick(callback: (citationId: string) => void): void {
+    this.nodeCitationClickCallback = callback;
   }
 
   /**
@@ -1290,6 +1294,7 @@ export class D3Renderer implements RendererAdapter {
 
     update.select('text')
       .each(function (this: any, d: any) {
+        if (!visibleIds.has(d.id)) return;
         const textElement = d3.select(this);
         const depth = d.depth || 0;
         const fontSize = thisRenderer.getFontSize(depth);
@@ -1308,7 +1313,7 @@ export class D3Renderer implements RendererAdapter {
           displayContent = displayContent.split('\n').map((line: string) => line.replace(/^(\s*)[-*+]\s*\[([ xX])\]/, '$1[$2]')).join('\n').trim();
           displayLines = thisRenderer.wrapText(
             displayContent,
-            depth === 0 ? LAYOUT_CONFIG.ROOT_MAX_WIDTH - (thisRenderer.config.padding.x * 2) : Infinity,
+            depth === 0 ? LAYOUT_CONFIG.ROOT_MAX_WIDTH - (thisRenderer.config.padding.x * 2) : LAYOUT_CONFIG.MAX_NODE_WIDTH - (thisRenderer.config.padding.x * 2),
             fontSize,
             fontWeight
           );
@@ -1391,7 +1396,7 @@ export class D3Renderer implements RendererAdapter {
         // Update each line's position instantly to avoid crawling
         // Pre-compute segments once per line to avoid redundant parseMarkdownLine calls
         const lineSegments = new Map<string, ReturnType<typeof parseMarkdownLine>>();
-        displayLines.forEach(line => lineSegments.set(line, parseMarkdownLine(line)));
+        displayLines.forEach(line => lineSegments.set(line, parseMarkdownLine(line, thisRenderer.citationIds)));
 
         // Calculate actual per-line heights (headings have larger line heights)
         const lineHeights = displayLines.map(line => {
@@ -1402,8 +1407,8 @@ export class D3Renderer implements RendererAdapter {
           }, 0);
         });
 
-        tspanUpdate.attr('x', (line) => {
-          const segments = lineSegments.get(line) ?? [];
+        tspanUpdate.attr('x', (line, i) => {
+          const segments = lineSegments.get(line) ?? parseMarkdownLine(line, thisRenderer.citationIds);
           const isCentered = segments.some(s => s.center);
 
           if (isCentered) {
@@ -1417,7 +1422,8 @@ export class D3Renderer implements RendererAdapter {
             if (pos.x < parentPos.x) return -width / 2;
             return width / 2;
           }
-          return x;
+          // Hanging indent: continuation lines (i > 0) are indented for readability
+          return i > 0 ? x + LAYOUT_CONFIG.WRAP_INDENT : x;
         })
           .style('text-anchor', (line) => {
             const segments = lineSegments.get(line) ?? [];
@@ -1491,7 +1497,7 @@ export class D3Renderer implements RendererAdapter {
         tspanUpdate.each(function (line) {
           const tspan = d3.select<SVGTSpanElement, string>(this);
           // Reuse pre-computed segments — no extra parseMarkdownLine call
-          const segments = lineSegments.get(line) ?? parseMarkdownLine(line);
+          const segments = lineSegments.get(line) ?? parseMarkdownLine(line, thisRenderer.citationIds);
           const isCentered = segments.some(s => s.center);
 
           const segmentJoin = tspan.selectAll<SVGTSpanElement, any>('tspan.segment')
@@ -1511,16 +1517,17 @@ export class D3Renderer implements RendererAdapter {
           })
             .style('font-weight', s => s.bold ? 'bold' : (s.heading && s.heading <= 3) ? 'bold' : thisRenderer.getFontWeight(depth))
             .style('font-style', s => s.italic ? 'italic' : 'normal')
-            .style('text-decoration', s => (s.underline || s.link) ? 'underline' : (s.strikethrough ? 'line-through' : 'none'))
+            .style('text-decoration', s => (s.underline || s.link || s.citation) ? 'underline' : (s.strikethrough ? 'line-through' : 'none'))
             .style('font-size', s => s.heading ? `${getHeadingFontSize(s.heading)}px` : ((s.subscript || s.superscript) ? `${fontSize * 0.7}px` : `${fontSize}px`))
             .style('fill', s => {
               if (s.checkbox || s.bullet) return RendererColors.inline.bullet;
               if (s.link) return ColorManager.getLinkColor(nodeFill);
+              if (s.citation) return ColorManager.getLinkColor(nodeFill);
               if (s.highlight) return RendererColors.inline.highlightText;
               return null;
             })
             .attr('baseline-shift', s => s.subscript ? 'sub' : (s.superscript ? 'super' : 'baseline'))
-            .style('cursor', s => (s.link || s.details) ? 'pointer' : 'default')
+            .style('cursor', s => (s.link || s.details || s.citation) ? 'pointer' : 'default')
             .each(function (s) {
               const seg = d3.select(this);
               // Apply mathematical font for math segments
@@ -1562,13 +1569,17 @@ export class D3Renderer implements RendererAdapter {
                 // Centering inline is non-trivial in a flow. We'll skip for now or try to nudge.
               }
             })
-            .style('cursor', s => (s.link || s.details) ? 'pointer' : 'default')
+            .style('cursor', s => (s.link || s.details || s.citation) ? 'pointer' : 'default')
+            .style('pointer-events', s => (s.citation) ? 'all' : null)
             .on('click', function (event: any, s?: any) {
               const e = (event && event.stopPropagation) ? event : (d3 as any).event;
               const data = (event && event.stopPropagation) ? s : event;
               if (data && data.link) {
                 if (e) e.stopPropagation();
                 thisRenderer.nodeLinkClickCallback(data.link);
+              } else if (data && data.citation) {
+                if (e) e.stopPropagation();
+                thisRenderer.nodeCitationClickCallback(data.citation);
               } else if (data && data.details) {
                 if (e) e.stopPropagation();
                 // Simple toggle for details if we had a state, for now just a click feedback
@@ -1587,6 +1598,7 @@ export class D3Renderer implements RendererAdapter {
       })
     // Render images and note blocks below node text with unified timing
     update.each(function (d) {
+      if (!visibleIds.has(d.id)) return;
       const duration = thisRenderer.animationDuration;
       const staggerDelay = (d.depth || 0) * thisRenderer.config.staggerDelay;
 
@@ -1868,7 +1880,7 @@ export class D3Renderer implements RendererAdapter {
       displayContent = displayContent.replace(/\[(codeblock|quoteblock|image|tableblock):\d+\]/gi, '').trim();
       displayLines = thisRenderer.wrapText(
         displayContent,
-        depth === 0 ? LAYOUT_CONFIG.ROOT_MAX_WIDTH - this.config.padding.x * 2 : Infinity,
+        depth === 0 ? LAYOUT_CONFIG.ROOT_MAX_WIDTH - this.config.padding.x * 2 : LAYOUT_CONFIG.MAX_NODE_WIDTH - this.config.padding.x * 2,
         textFontSize,
         this.getFontWeight(depth)
       );
@@ -2548,8 +2560,8 @@ export class D3Renderer implements RendererAdapter {
 
     // Phase 2: Visibility-based culling — hide links to off-screen nodes
     update
-      .style('visibility', (d) => (visibleIds.has(d.source.id) && visibleIds.has(d.target.id)) ? 'visible' : 'hidden')
-      .style('display', (d) => (visibleIds.has(d.source.id) && visibleIds.has(d.target.id)) ? null : 'none');
+      .style('visibility', (d) => isLinkVisible(d.source.id, d.target.id, visibleIds) ? 'visible' : 'hidden')
+      .style('display', (d) => isLinkVisible(d.source.id, d.target.id, visibleIds) ? null : 'none');
 
     update.transition()
       .duration(this.animationDuration)

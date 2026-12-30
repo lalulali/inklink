@@ -1,0 +1,60 @@
+- generic [active] [ref=e1]:
+  - main [ref=e2]:
+    - generic [ref=e3]:
+      - generic [ref=e4]:
+        - img "Inklink Logo" [ref=e6]
+        - generic [ref=e8]:
+          - generic [ref=e9]: INKLINK
+          - generic [ref=e10]: Studio
+      - generic [ref=e11]:
+        - button [ref=e12] [cursor=pointer]
+        - button [ref=e16] [cursor=pointer]
+        - button [ref=e20] [cursor=pointer]
+        - button [ref=e23] [cursor=pointer]
+        - button [ref=e28] [cursor=pointer]
+      - generic [ref=e32]:
+        - button [disabled]
+        - button [disabled]
+        - button [ref=e33] [cursor=pointer]
+      - generic [ref=e37]:
+        - button [ref=e38] [cursor=pointer]:
+          - img "Left to Right Layout" [ref=e39]
+        - button [ref=e43] [cursor=pointer]
+        - button [ref=e50] [cursor=pointer]:
+          - img "Right to Left Layout" [ref=e51]
+      - generic [ref=e55]:
+        - button [ref=e56] [cursor=pointer]
+        - button [ref=e59] [cursor=pointer]
+        - button [ref=e65] [cursor=pointer]
+      - generic [ref=e71]:
+        - link [ref=e73] [cursor=pointer]:
+          - /url: https://buymeacoffee.com/christianh5
+        - button [ref=e76] [cursor=pointer]
+        - button [ref=e83] [cursor=pointer]
+        - generic [ref=e87]:
+          - button [ref=e88] [cursor=pointer]
+          - button [ref=e92] [cursor=pointer]
+    - generic [ref=e97]:
+      - generic "Mind map visualization canvas" [ref=e98]
+      - generic [ref=e100]:
+        - heading "Ready to Visualize?" [level=2] [ref=e104]
+        - paragraph [ref=e105]: Inklink converts your Markdown hierarchy into a dynamic mind map. Start typing on the left or explore a showcase.
+        - generic [ref=e106]:
+          - button "Try Example" [ref=e107] [cursor=pointer]
+          - button "Learn Basics" [ref=e110] [cursor=pointer]
+        - generic [ref=e113]: Ctrl+O to Open
+    - generic [ref=e122]:
+      - generic [ref=e123]: untitled.md
+      - generic [ref=e128]: 0 Nodes
+      - generic [ref=e132]: Ready
+      - generic [ref=e136]:
+        - generic [ref=e137]:
+          - button "Fit to Screen" [ref=e138] [cursor=pointer]
+          - generic [ref=e144]:
+            - slider [ref=e148] [cursor=pointer]: "1"
+            - button "Reset to 100%" [ref=e152] [cursor=pointer]
+          - generic [ref=e158]: 100%
+        - generic [ref=e159]: Balanced View
+    - region "Notifications (F8)":
+      - list
+  - button "Open Next.js Dev Tools" [ref=e166] [cursor=pointer]

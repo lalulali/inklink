@@ -25,8 +25,12 @@ export abstract class BaseLayout implements LayoutAlgorithm {
   protected nodeSpacing: number;
   protected levelSpacing: number;
   
-  // Memoization cache to avoid redundant recursive leaf counts during a single layout pass
+  // Memoization caches to avoid redundant measurement/wrapping during a single layout pass
   private leafCountCache: Map<string, number> = new Map();
+  private nodeWidthCache: Map<string, number> = new Map();
+  private nodeHeightCache: Map<string, number> = new Map();
+  private subtreeHeightCache: Map<string, number> = new Map();
+  private subtreeWidthCache: Map<string, number> = new Map();
 
   // Shared canvas context — created once, reused for all text measurements in all layout calls
   private static sharedMeasureCtx: CanvasRenderingContext2D | null = null;
@@ -48,13 +52,16 @@ export abstract class BaseLayout implements LayoutAlgorithm {
    * Helper to accurately measure node width identically to the renderer
    */
   protected getNodeWidth(node: TreeNode): number {
+    const cachedWidth = this.nodeWidthCache.get(node.id);
+    if (cachedWidth !== undefined) return cachedWidth;
+
     const scale = LAYOUT_CONFIG.BASE_SCALE;
     const depth = node.depth || 0;
     const fontSize = getNoteBlockFontSize(depth);
     const fontWeight = getNoteBlockFontWeight(depth);
     
     // Check for hard-coded root max width constraint
-    const maxWidthLimit = depth === 0 ? LAYOUT_CONFIG.ROOT_MAX_WIDTH : Infinity;
+    const maxWidthLimit = depth === 0 ? LAYOUT_CONFIG.ROOT_MAX_WIDTH : LAYOUT_CONFIG.MAX_NODE_WIDTH;
     
     // Use the shared context — avoids creating a new canvas element per call
     const ctx = BaseLayout.getSharedMeasureCtx();
@@ -74,8 +81,10 @@ export abstract class BaseLayout implements LayoutAlgorithm {
 
     const displayLines = wrapText(cleanContent, maxWidthLimit - (24 * scale), fontSize, fontWeight, measureFn);
     let totalMaxWidth = 0;
-    displayLines.forEach(line => {
-      totalMaxWidth = Math.max(totalMaxWidth, measureRichTextWidth(line, fontSize, fontWeight, measureFn));
+    displayLines.forEach((line, i) => {
+      const renderedWidth = measureRichTextWidth(line, fontSize, fontWeight, measureFn)
+        + (i > 0 ? LAYOUT_CONFIG.WRAP_INDENT : 0);
+      totalMaxWidth = Math.max(totalMaxWidth, renderedWidth);
     });
     
     const hasText = cleanContent.length > 0;
@@ -170,6 +179,7 @@ export abstract class BaseLayout implements LayoutAlgorithm {
       finalWidth = Math.max(finalWidth, maxBlockWidth + paddingX);
     }
 
+    this.nodeWidthCache.set(node.id, finalWidth);
     return finalWidth;
   }
 
@@ -177,6 +187,9 @@ export abstract class BaseLayout implements LayoutAlgorithm {
    * Helper to accurately measure node height identically to the renderer
    */
   protected getNodeHeight(node: TreeNode): number {
+    const cachedHeight = this.nodeHeightCache.get(node.id);
+    if (cachedHeight !== undefined) return cachedHeight;
+
     const scale = LAYOUT_CONFIG.BASE_SCALE;
     const depth = node.depth || 0;
     const fontSize = getNoteBlockFontSize(depth);
@@ -194,7 +207,7 @@ export abstract class BaseLayout implements LayoutAlgorithm {
       return txt.length * (fontSize * 0.6);
     };
 
-    const maxWidthLimit = depth === 0 ? LAYOUT_CONFIG.ROOT_MAX_WIDTH : Infinity;
+    const maxWidthLimit = depth === 0 ? LAYOUT_CONFIG.ROOT_MAX_WIDTH : LAYOUT_CONFIG.MAX_NODE_WIDTH;
     const content = node.metadata.displayContent ?? node.content ?? '';
     const cleanContent = content.replace(/\[(codeblock|quoteblock|image|tableblock):\d+\]/gi, '').trim();
     
@@ -274,6 +287,7 @@ export abstract class BaseLayout implements LayoutAlgorithm {
       });
     }
 
+    this.nodeHeightCache.set(node.id, totalHeight);
     return totalHeight;
   }
 
@@ -301,6 +315,10 @@ export abstract class BaseLayout implements LayoutAlgorithm {
    */
   protected startLayoutPass(): void {
     this.leafCountCache.clear();
+    this.nodeWidthCache.clear();
+    this.nodeHeightCache.clear();
+    this.subtreeHeightCache.clear();
+    this.subtreeWidthCache.clear();
   }
 
   /**
@@ -409,19 +427,49 @@ export abstract class BaseLayout implements LayoutAlgorithm {
    * Calculates the total vertical height of a subtree recursively
    */
   protected getSubtreeHeight(node: TreeNode): number {
+    const cachedHeight = this.subtreeHeightCache.get(node.id);
+    if (cachedHeight !== undefined) return cachedHeight;
+
     const nodeHeight = this.getNodeHeight(node);
+    let result: number;
     if (!node.children || node.children.length === 0 || node.collapsed) {
-      return nodeHeight;
+      result = nodeHeight;
+    } else {
+      let childrenHeight = 0;
+      for (const child of node.children) {
+        childrenHeight += this.getSubtreeHeight(child);
+      }
+      // Add nodeSpacing between each child subtree
+      childrenHeight += (node.children.length - 1) * this.nodeSpacing;
+      result = Math.max(nodeHeight, childrenHeight);
     }
-    
-    let childrenHeight = 0;
-    for (const child of node.children) {
-      childrenHeight += this.getSubtreeHeight(child);
+
+    this.subtreeHeightCache.set(node.id, result);
+    return result;
+  }
+
+  /**
+   * Calculates the total horizontal width of a vertical-layout subtree.
+   */
+  protected getSubtreeWidth(node: TreeNode): number {
+    const cachedWidth = this.subtreeWidthCache.get(node.id);
+    if (cachedWidth !== undefined) return cachedWidth;
+
+    const nodeWidth = this.getNodeWidth(node);
+    let result: number;
+    if (!node.children || node.children.length === 0 || node.collapsed) {
+      result = nodeWidth;
+    } else {
+      let childrenWidth = 0;
+      for (const child of node.children) {
+        childrenWidth += this.getSubtreeWidth(child);
+      }
+      childrenWidth += (node.children.length - 1) * this.nodeSpacing;
+      result = Math.max(nodeWidth, childrenWidth);
     }
-    // Add nodeSpacing between each child subtree
-    childrenHeight += (node.children.length - 1) * this.nodeSpacing;
-    
-    return Math.max(nodeHeight, childrenHeight);
+
+    this.subtreeWidthCache.set(node.id, result);
+    return result;
   }
 
   /**
@@ -441,23 +489,8 @@ export abstract class BaseLayout implements LayoutAlgorithm {
 
     const currentY = parentY + yOffset;
 
-    // A helper to calculate the total horizontal width of a subtree recursively
-    const getSubtreeWidth = (node: TreeNode): number => {
-      const nodeWidth = this.getNodeWidth(node);
-      if (!node.children || node.children.length === 0 || node.collapsed) {
-        return nodeWidth;
-      }
-      let childrenWidth = 0;
-      for (const child of node.children) {
-        childrenWidth += getSubtreeWidth(child);
-      }
-      // Add nodeSpacing between each child subtree
-      childrenWidth += (node.children.length - 1) * this.nodeSpacing;
-      return Math.max(nodeWidth, childrenWidth);
-    };
-
     // Calculate width of each branch and total width of all branches
-    const branchWidths = nodes.map(getSubtreeWidth);
+    const branchWidths = nodes.map((node) => this.getSubtreeWidth(node));
     const totalBranchesWidth = branchWidths.reduce((sum, w) => sum + w, 0);
     const totalGroupWidth = totalBranchesWidth + (nodes.length - 1) * this.nodeSpacing;
 

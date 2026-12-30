@@ -1,0 +1,67 @@
+- generic [active] [ref=f1e80]:
+  - main [ref=f1e81]:
+    - generic [ref=f1e82]:
+      - generic [ref=f1e83]:
+        - img "Inklink Logo" [ref=f1e85]
+        - generic [ref=f1e87]:
+          - generic [ref=f1e88]: INKLINK
+          - generic [ref=f1e89]: Studio
+      - generic [ref=f1e90]:
+        - button [ref=f1e91] [cursor=pointer]
+        - button [ref=f1e95] [cursor=pointer]
+        - button [ref=f1e99] [cursor=pointer]
+        - button [ref=f1e102] [cursor=pointer]
+        - button [ref=f1e107] [cursor=pointer]
+      - generic [ref=f1e111]:
+        - button [disabled]
+        - button [disabled]
+        - button [ref=f1e112] [cursor=pointer]
+      - generic [ref=f1e116]:
+        - button [ref=f1e117] [cursor=pointer]:
+          - img "Left to Right Layout" [ref=f1e118]
+        - button [ref=f1e122] [cursor=pointer]
+        - button [ref=f1e129] [cursor=pointer]:
+          - img "Right to Left Layout" [ref=f1e130]
+      - generic [ref=f1e134]:
+        - button [ref=f1e135] [cursor=pointer]
+        - button [ref=f1e138] [cursor=pointer]
+        - button [ref=f1e144] [cursor=pointer]
+      - generic [ref=f1e150]:
+        - link [ref=f1e152] [cursor=pointer]:
+          - /url: https://buymeacoffee.com/christianh5
+        - button "Toggle theme" [ref=f1e155] [cursor=pointer]
+        - button [ref=f1e163] [cursor=pointer]
+        - generic [ref=f1e167]:
+          - button [ref=f1e168] [cursor=pointer]
+          - button [ref=f1e172] [cursor=pointer]
+    - generic [ref=f1e175]:
+      - generic [ref=f1e177]:
+        - generic [ref=f1e178]: Markdown Editor
+        - textbox [ref=f1e187]:
+          - generic [ref=f1e188]:
+            - generic [aria-hidden]: "# Start typing your mind map here..."
+      - generic [ref=f1e192]:
+        - generic "Mind map visualization canvas" [ref=f1e193]
+        - generic [ref=f1e197]:
+          - heading "Ready to Visualize?" [level=2] [ref=f1e201]
+          - paragraph [ref=f1e202]: Inklink converts your Markdown hierarchy into a dynamic mind map. Start typing on the left or explore a showcase.
+          - generic [ref=f1e203]:
+            - button "Try Example" [ref=f1e204] [cursor=pointer]
+            - button "Learn Basics" [ref=f1e207] [cursor=pointer]
+          - generic [ref=f1e210]: Cmd+O to Open
+    - generic [ref=f1e219]:
+      - generic [ref=f1e220]: untitled.md
+      - generic [ref=f1e225]: 0 Nodes
+      - generic [ref=f1e229]: Ready
+      - generic [ref=f1e233]:
+        - generic [ref=f1e234]:
+          - button "Fit to Screen" [ref=f1e235] [cursor=pointer]
+          - generic [ref=f1e241]:
+            - slider [ref=f1e245] [cursor=pointer]: "1"
+            - button "Reset to 100%" [ref=f1e249] [cursor=pointer]
+          - generic [ref=f1e255]: 100%
+        - generic [ref=f1e256]: Balanced View
+    - region "Notifications (F8)":
+      - list
+  - button "Open Next.js Dev Tools" [ref=f1e6] [cursor=pointer]
+  - alert [ref=f1e258]

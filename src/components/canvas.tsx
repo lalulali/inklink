@@ -20,6 +20,7 @@ import { Zap as ZapIcon, BookOpen, Keyboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 import { getVsCodeApi } from '@/platform/vscode/vscode-api';
+import { extractFootnotes } from '@/core/parser/citations';
 
 /**
  * Main application canvas
@@ -146,7 +147,58 @@ export function Canvas() {
               return;
             }
           }
-          window.open(url, '_blank');
+          window.open(url, '_blank', 'noopener,noreferrer');
+        });
+      }
+
+      // Handle citation clicks — always show tooltip (with rendered links),
+      // and also perform the open action (reveal in editor / open in browser)
+      if (renderer.onNodeCitationClick) {
+        renderer.onNodeCitationClick((citationId) => {
+          const state = globalState.getState();
+          // Prefer citations attached to the tree; fall back to parsing the
+          // raw markdown so clicks never silently no-op (e.g. stale tree).
+          let citations = state.tree?.metadata?.citations ?? [];
+          let def = citations.find((c: any) => c.id === citationId);
+          if (!def && state.markdown) {
+            try {
+              const lines = state.markdown.split('\n').map((text, index) => ({ text, index }));
+              citations = Array.from(extractFootnotes(lines).footnotes.values());
+              def = citations.find((c: any) => c.id === citationId);
+            } catch {
+              citations = [];
+            }
+          }
+
+          // Show tooltip with footnote text (links are rendered clickable inside).
+          // If no definition exists, still show feedback instead of a silent no-op.
+          window.dispatchEvent(
+            new CustomEvent('inklink-citation-tooltip', {
+              detail: {
+                text: def
+                  ? def.text
+                  : `No footnote definition found for [${citationId}].`,
+                citationId,
+              },
+            })
+          );
+          if (!def) return;
+
+          // Open the footnote's primary link
+          if (def.link) {
+            const isHttp = def.link.startsWith('http://') || def.link.startsWith('https://') || def.link.startsWith('mailto:');
+            if (factory.getPlatform() === PlatformType.VSCode) {
+              const vscodeApi = getVsCodeApi();
+              if (vscodeApi) {
+                vscodeApi.postMessage({ command: 'openLink', url: def.link });
+                return;
+              }
+            }
+            if (isHttp) {
+              window.open(def.link, '_blank', 'noopener,noreferrer');
+            }
+            // file:// on web: cannot open — the tooltip link copies the path on click
+          }
         });
       }
 

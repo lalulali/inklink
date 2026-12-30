@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { TreeNode, NodeMetadata } from '../types/tree-node';
-import { ApplicationState } from '../types/application-state';
+import { ApplicationState, createInitialState } from '../types/application-state';
 import { Transform, LayoutDirection } from '../types/interfaces';
 
 /**
@@ -108,6 +108,31 @@ export const applicationStateArb: fc.Arbitrary<ApplicationState> = fc.record({
   isDarkMode: fc.boolean(),
   isExportingImage: fc.boolean(),
   currentFallbackRootName: fc.string(),
+  lastSaveType: fc.constantFrom(null, 'manual' as const, 'auto' as const),
+  isSaving: fc.boolean(),
+  isCanvasSearchOpen: fc.boolean(),
+  isEditorSearchOpen: fc.boolean(),
+  isEditorReplaceOpen: fc.boolean(),
+  editorSearchQuery: fc.string(),
+  editorReplaceQuery: fc.string(),
+  editorSearchCaseSensitive: fc.boolean(),
+  editorSearchWholeWord: fc.boolean(),
+  editorSearchRegex: fc.boolean(),
+  editorReplacePreserveCase: fc.boolean(),
+  editorSearchResultsCount: fc.integer({ min: 0 }),
+  editorSearchCurrentIndex: fc.integer({ min: -1 }),
+  filePermissionRequest: fc.constant(null),
+  isExportDialogOpen: fc.boolean(),
+  isHelpDialogOpen: fc.boolean(),
+  isLearnBasicsOpen: fc.boolean(),
+  isSettingsDialogOpen: fc.boolean(),
+  recoveryRecord: fc.constant(null),
+  isRecoveryDialogOpen: fc.boolean(),
+  autoSaveId: fc.string(),
+  editorCanUndo: fc.boolean(),
+  editorCanRedo: fc.boolean(),
+  preferences: fc.constant(createInitialState().preferences),
+  isResizing: fc.boolean(),
 });
 
 /**

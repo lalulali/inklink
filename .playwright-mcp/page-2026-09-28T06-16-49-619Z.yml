@@ -1,0 +1,136 @@
+- generic [ref=f2e1]:
+  - main [ref=f2e2]:
+    - generic [ref=f2e3]:
+      - generic [ref=f2e4]:
+        - img "Inklink Logo" [ref=f2e6]
+        - generic [ref=f2e8]:
+          - generic [ref=f2e9]: INKLINK
+          - generic [ref=f2e10]: Studio
+      - generic [ref=f2e11]:
+        - button [ref=f2e12] [cursor=pointer]
+        - button [ref=f2e16] [cursor=pointer]
+        - button [ref=f2e20] [cursor=pointer]
+        - button [ref=f2e23] [cursor=pointer]
+        - button [ref=f2e28] [cursor=pointer]
+      - generic [ref=f2e32]:
+        - button [ref=f2e189] [cursor=pointer]
+        - button [disabled]
+        - button [ref=f2e33] [cursor=pointer]
+      - generic [ref=f2e37]:
+        - button [ref=f2e38] [cursor=pointer]:
+          - img "Left to Right Layout" [ref=f2e39]
+        - button [ref=f2e43] [cursor=pointer]
+        - button [ref=f2e50] [cursor=pointer]:
+          - img "Right to Left Layout" [ref=f2e51]
+      - generic [ref=f2e55]:
+        - button [ref=f2e56] [cursor=pointer]
+        - button [ref=f2e59] [cursor=pointer]
+        - button [ref=f2e65] [cursor=pointer]
+      - generic [ref=f2e71]:
+        - link [ref=f2e73] [cursor=pointer]:
+          - /url: https://buymeacoffee.com/christianh5
+        - button "Toggle theme" [ref=f2e76] [cursor=pointer]
+        - button [ref=f2e84] [cursor=pointer]
+        - generic [ref=f2e88]:
+          - button [ref=f2e89] [cursor=pointer]
+          - button [ref=f2e93] [cursor=pointer]
+    - generic [ref=f2e96]:
+      - generic [ref=f2e98]:
+        - generic [ref=f2e99]: Markdown Editor
+        - generic [ref=f2e104]:
+          - generic [ref=f2e193]:
+            - generic [ref=f2e194]: ⌄
+            - generic [ref=f2e195]: ⌄
+            - generic [ref=f2e196]: ⌄
+            - generic [ref=f2e197]: ⌄
+            - generic [ref=f2e198]: ⌄
+            - generic [ref=f2e199]: ⌄
+            - generic [ref=f2e200]: ⌄
+            - generic [ref=f2e201]: ⌄
+            - generic [ref=f2e202]: ⌄
+            - generic [ref=f2e203]: ⌄
+          - textbox [active] [ref=f2e108]:
+            - generic [ref=f2e109]: "# Rencana Produk Digital Anteraja 2027 (Berbasis Persona)"
+            - generic [ref=f2e205]: "## 1. Persona: Corporate Shippers & Aggregators (B2B Enterprise)"
+            - generic [ref=f2e207]: "### Profil Target"
+            - generic [ref=f2e208]: "- Klien korporat, pengirim volume besar (high-volume), dan third-party order aggregators [1]"
+            - generic [ref=f2e210]: "### Platform Utama: Bisnis.aja (Biza)"
+            - generic [ref=f2e211]: "#### Daya Tarik & Retensi Aggregator (Aggregator Stickiness)"
+            - generic [ref=f2e212]: "- Fitur platform unggulan untuk meningkatkan stickiness dibanding kompetitor (SiCepat) [2]"
+            - generic [ref=f2e213]: "- Dukungan kemudahan penjualan bagi tim komersial korporat [3]"
+            - generic [ref=f2e215]: "#### Tata Kelola Akun & Sistem (Account & System Governance)"
+            - generic [ref=f2e216]: "- Reset password mandiri (Self-Service Password Reset via tautan verifikasi email) [4]"
+            - generic [ref=f2e217]: "- Pusat notifikasi & inbox aplikasi (Pengumuman operasional, info keterlambatan, dan status upload background) [5]"
+            - generic [ref=f2e218]: "- Standardisasi UI & navigasi riwayat browser yang konsisten (Back-button history navigation) [6]"
+            - generic [ref=f2e220]: "#### Onboarding & Pemasukan Pesanan (Ingestion & Onboarding)"
+            - generic [ref=f2e221]: "- Pemetaan template Excel bulk kustom (Custom Excel Bulk Template Mapper tanpa ubah format manual) [7]"
+            - generic [ref=f2e222]: "- *Ideasi/Eksplorasi:* Pendaftaran mandiri akun prepaid (Self-registration prepaid tanpa tunggu negosiasi manual) [8]"
+            - generic [ref=f2e224]: "#### Efisiensi Pembuatan Pesanan Tunggal (Single Shipment UX)"
+            - generic [ref=f2e225]: "- Pengurutan otomatis opsi layanan tercepat berdasarkan rute asal-tujuan (Service Type Auto-Sorting) [10]"
+            - generic [ref=f2e226]: "- Penyimpanan draf otomatis di latar belakang untuk mencegah kehilangan data (Autosave Shipment Draft) [11]"
+            - generic [ref=f2e227]: "- Pembuatan pesanan cepat via pemindaian QR kontak & OCR teks label [12]"
+            - generic [ref=f2e229]: "#### Alur Pengiriman & Lokasi (Dispatch & Location Workflows)"
+            - generic [ref=f2e230]: "- Autocomplete alamat Google Maps & penentuan pin lokasi presisi [13]"
+            - generic [ref=f2e231]: "- Penyesuaian alamat retur terpisah dari alamat gudang/pengirim asal (Return Address Submission) [14]"
+            - generic [ref=f2e232]: "- Pembersihan duplikasi buku alamat & fitur berbagi kontak antar akun tim (Address Book Sharing) [15]"
+            - generic [ref=f2e233]: "- Perluasan opsi jaringan drop-off khusus pengguna bisnis (B2B Drop-Off Expansion) [16]"
+            - generic [ref=f2e234]: "- Optimalisasi performa sistem & kecepatan unduh template bulk shipment [17]"
+            - generic [ref=f2e236]: "#### Keuangan & Sinkronisasi Laporan (Finance & Data Parity)"
+            - generic [ref=f2e237]: "- Pembuatan invoice resmi langsung di platform, unduh PDF, dan pembayaran instan [18]"
+            - generic [ref=f2e238]: "- Dashboard analitik performa interaktif (Grafik kecepatan kirim real-time & ekspor CSV/Excel kustom) [19]"
+      - generic "Mind map visualization canvas" [ref=f2e114]:
+        - img [ref=f2e115]:
+          - generic [ref=f2e254]:
+            - 'button "Node: Rencana Produk Digital Anteraja 2027 (Berbasis Persona)" [ref=f2e255] [cursor=pointer]':
+              - generic [ref=f2e257]:
+                - generic [ref=f2e258]: Rencana Produk Digital Anteraja
+                - generic [ref=f2e259]: 2027 (Berbasis Persona)
+              - button "Collapse node" [ref=f2e260]
+            - 'button "Node: 1. Persona: Corporate Shippers & Aggregators (B2B Enterprise)" [ref=f2e261] [cursor=pointer]':
+              - generic [ref=f2e263]: "1. Persona: Corporate Shippers & Aggregators (B2B Enterprise)"
+              - button "Expand node" [ref=f2e265]
+            - 'button "Node: 2. Persona: Chain Store Franchises & B2B Retail Outlets (Specialized Instant)" [ref=f2e266] [cursor=pointer]':
+              - generic [ref=f2e268]: "2. Persona: Chain Store Franchises & B2B Retail Outlets (Specialized Instant)"
+              - button "Expand node" [ref=f2e270]
+            - 'button "Node: 3. Persona: Independent Online Sellers & Socio-Commerce Merchants" [ref=f2e271] [cursor=pointer]':
+              - generic [ref=f2e273]: "3. Persona: Independent Online Sellers & Socio-Commerce Merchants"
+              - button "Expand node" [ref=f2e275]
+            - 'button "Node: 4. Persona: Retail Consumers & Guest Shippers (C2C / Ad-Hoc)" [ref=f2e276] [cursor=pointer]':
+              - generic [ref=f2e278]: "4. Persona: Retail Consumers & Guest Shippers (C2C / Ad-Hoc)"
+              - button "Expand node" [ref=f2e280]
+            - 'button "Node: 5. Persona: Package Recipients & Active Tracking Users (End Consumers)" [ref=f2e281] [cursor=pointer]':
+              - generic [ref=f2e283]: "5. Persona: Package Recipients & Active Tracking Users (End Consumers)"
+              - button "Expand node" [ref=f2e285]
+            - 'button "Node: 6. Persona: Internal Sales, Support & Back-Office Teams" [ref=f2e286] [cursor=pointer]':
+              - generic [ref=f2e288]: "6. Persona: Internal Sales, Support & Back-Office Teams"
+              - button "Expand node" [ref=f2e290]
+            - 'button "Node: 7. Persona: ASSA Group Leadership & Ecosystem Operators" [ref=f2e291] [cursor=pointer]':
+              - generic [ref=f2e293]: "7. Persona: ASSA Group Leadership & Ecosystem Operators"
+              - button "Expand node" [ref=f2e295]
+            - 'button "Node: 8. Penghapusan & Penghentian Resmi (Approved Dead Ends)" [ref=f2e296] [cursor=pointer]':
+              - generic [ref=f2e298]: 8. Penghapusan & Penghentian Resmi (Approved Dead Ends)
+              - button "Expand node" [ref=f2e300]
+            - 'button "Node: Daftar Sumber Sitasi (Citations)" [ref=f2e301] [cursor=pointer]':
+              - generic [ref=f2e303]: Daftar Sumber Sitasi (Citations)
+    - generic [ref=f2e140]:
+      - generic [ref=f2e141]: test.md
+      - generic [ref=f2e146]: 99 Nodes
+      - generic [ref=f2e150]: Saved to browser
+      - generic [ref=f2e154]:
+        - generic [ref=f2e155]:
+          - button "Fit to Screen" [ref=f2e156] [cursor=pointer]
+          - generic [ref=f2e162]:
+            - slider [ref=f2e166] [cursor=pointer]: "1"
+            - button "Reset to 100%" [ref=f2e170] [cursor=pointer]
+          - generic [ref=f2e176]: 100%
+        - generic [ref=f2e177]: Balanced View
+    - region "Notifications (F8)":
+      - list [ref=f2e333]:
+        - listitem [ref=f2e334]:
+          - generic [ref=f2e335]:
+            - generic [ref=f2e336]: File loaded
+            - generic [ref=f2e337]: Successfully opened test.md
+          - button [ref=f2e338] [cursor=pointer]
+  - button "Open Next.js Dev Tools" [ref=f2e184] [cursor=pointer]
+  - alert [ref=f2e188]
+  - status [ref=f2e343]: Notification File loadedSuccessfully opened test.md

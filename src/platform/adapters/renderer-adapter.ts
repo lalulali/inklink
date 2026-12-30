@@ -77,6 +77,12 @@ export interface RendererAdapter {
   onNodeLinkClick?(callback: (url: string) => void): void;
 
   /**
+   * Register callback for citation click events
+   * @param callback - Function called with citation ID
+   */
+  onNodeCitationClick?(callback: (citationId: string) => void): void;
+
+  /**
    * Register callback for node image click events (for lightbox)
    * @param callback - Function called with image URL, alt text, and optional link
    */

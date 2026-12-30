@@ -38,6 +38,7 @@ exports.deactivate = deactivate;
 const vscode = __importStar(require("vscode"));
 const path = __importStar(require("path"));
 const fs = __importStar(require("fs"));
+const link_target_1 = require("./link-target");
 function activate(context) {
     console.log('Congratulations, your extension "inklink" is now active!');
     let disposable = vscode.commands.registerCommand('inklink.open', async (uri) => {
@@ -304,6 +305,40 @@ class InklinkPanel {
                     else {
                         try {
                             let linkPath = message.url;
+                            let targetLine;
+                            // file:// URIs always open inside VS Code
+                            if (linkPath.startsWith('file://')) {
+                                const parsedUri = vscode.Uri.parse(linkPath);
+                                linkPath = parsedUri.fsPath;
+                                try {
+                                    targetLine = (0, link_target_1.parseLineFragment)(decodeURIComponent(parsedUri.fragment));
+                                }
+                                catch {
+                                    targetLine = (0, link_target_1.parseLineFragment)(parsedUri.fragment);
+                                }
+                                const targetUri = vscode.Uri.file(linkPath);
+                                try {
+                                    const doc = await vscode.workspace.openTextDocument(targetUri);
+                                    const editor = await vscode.window.showTextDocument(doc, {
+                                        viewColumn: vscode.ViewColumn.One,
+                                        preserveFocus: false
+                                    });
+                                    const lineIndex = (0, link_target_1.toZeroBasedLine)(targetLine, doc.lineCount);
+                                    if (lineIndex !== undefined) {
+                                        const pos = new vscode.Position(lineIndex, 0);
+                                        editor.selection = new vscode.Selection(pos, pos);
+                                        editor.revealRange(new vscode.Range(pos, pos), vscode.TextEditorRevealType.AtTop);
+                                    }
+                                }
+                                catch {
+                                    vscode.window.showWarningMessage(`Inklink: Could not open ${linkPath}`);
+                                }
+                                return;
+                            }
+                            // Strip a #L5 or #L5-L7 suffix; line numbers are 1-based.
+                            const parsedLink = (0, link_target_1.stripLineReference)(linkPath);
+                            linkPath = parsedLink.target;
+                            targetLine = parsedLink.line;
                             if (!path.isAbsolute(linkPath)) {
                                 linkPath = path.join(path.dirname(this._fileUri.fsPath), linkPath);
                             }
@@ -311,10 +346,17 @@ class InklinkPanel {
                             try {
                                 const doc = await vscode.workspace.openTextDocument(targetUri);
                                 // Open in the first column (original editing area), NOT the webview's column
-                                await vscode.window.showTextDocument(doc, {
+                                const editor = await vscode.window.showTextDocument(doc, {
                                     viewColumn: vscode.ViewColumn.One,
                                     preserveFocus: false
                                 });
+                                // Reveal specific line if specified
+                                const lineIndex = (0, link_target_1.toZeroBasedLine)(targetLine, doc.lineCount);
+                                if (lineIndex !== undefined) {
+                                    const pos = new vscode.Position(lineIndex, 0);
+                                    editor.selection = new vscode.Selection(pos, pos);
+                                    editor.revealRange(new vscode.Range(pos, pos), vscode.TextEditorRevealType.AtTop);
+                                }
                             }
                             catch {
                                 vscode.env.openExternal(targetUri);

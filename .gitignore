@@ -46,7 +46,7 @@ next-env.d.ts
 
 # Testing outputs
 test-results/
-
+test.*
 markmap-reference
 
 # AI IDE

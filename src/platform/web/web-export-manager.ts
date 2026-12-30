@@ -75,9 +75,19 @@ export class WebExportManager {
   private restoreHiddenNodes(clone: SVGSVGElement): void {
     // Only restore visibility on collapsed node groups, NOT on tspan/text elements
     // which intentionally use visibility:hidden to hide --- divider text.
-    clone.querySelectorAll<SVGGElement>('g.node[style*="display: none"], g.node[style*="visibility: hidden"]').forEach((el) => {
+    clone.querySelectorAll<SVGGElement>('g.node').forEach((el) => {
       el.style.display = '';
       el.style.visibility = 'visible';
+    });
+    // Viewport culling hides off-screen links; an export must include the full graph.
+    clone.querySelectorAll<SVGPathElement>('path.link').forEach((el) => {
+      el.style.display = '';
+      el.style.visibility = 'visible';
+      const strokeOpacity = parseFloat(el.style.strokeOpacity || el.getAttribute('stroke-opacity') || '');
+      if (!Number.isFinite(strokeOpacity) || strokeOpacity === 0) {
+        el.style.strokeOpacity = '0.55';
+        el.setAttribute('stroke-opacity', '0.55');
+      }
     });
   }
 
@@ -696,6 +706,8 @@ const LAYOUT_CONFIG = {
   SIBLING_SPACING: 30,
   LEVEL_SPACING: 75,
   ROOT_MAX_WIDTH: 300,
+  MAX_NODE_WIDTH: 800,
+  WRAP_INDENT: 12,
   IMAGE: { MAX_WIDTH: 180, MAX_HEIGHT: 120, PADDING: 4, CORNER_RADIUS: 4, BORDER_WIDTH: 1.5 },
   NOTE_BLOCK: {
     PILL_HEIGHT: 18, PILL_GAP: 3.75,
@@ -1037,6 +1049,9 @@ function wrapText(text, maxWidth, fontSize, fontWeight, measureFn, fontFamily, l
     
     const words = line.split(new RegExp('(\\s+)')).filter(Boolean);
     let currentLine = '';
+    let activeMaxWidth = wrapped.some(function(l) { return l.length > 0; })
+      ? Math.max(1, maxWidth - LAYOUT_CONFIG.WRAP_INDENT)
+      : maxWidth;
     
     words.forEach((token) => {
       if (!token) return;
@@ -1052,9 +1067,10 @@ function wrapText(text, maxWidth, fontSize, fontWeight, measureFn, fontFamily, l
 
       const testWidth = measureFn(measureText, font);
 
-      if (testWidth > maxWidth && currentLine) {
+      if (testWidth > activeMaxWidth && currentLine) {
         wrapped.push(currentLine.trimEnd());
         currentLine = token;
+        activeMaxWidth = Math.max(1, maxWidth - LAYOUT_CONFIG.WRAP_INDENT);
       } else {
         currentLine = testLine;
       }
@@ -1166,7 +1182,7 @@ function measureNode(node) {
   const fontSize = getNoteBlockFontSize(depth);
   const fontWeight = getNoteBlockFontWeight(depth);
   const lineHeight = getNoteBlockLineHeight(depth);
-  const rootMaxW = depth === 0 ? LAYOUT_CONFIG.ROOT_MAX_WIDTH - PADDING * 2 : Infinity;
+  const rootMaxW = depth === 0 ? LAYOUT_CONFIG.ROOT_MAX_WIDTH - PADDING * 2 : LAYOUT_CONFIG.MAX_NODE_WIDTH - PADDING * 2;
   var NL = String.fromCharCode(10);
   var BS = String.fromCharCode(92);
 
@@ -1185,9 +1201,9 @@ function measureNode(node) {
   const displayLines = wrapText(displayContent, rootMaxW, fontSize, fontWeight, measure, 'Inter, sans-serif');
   let maxWidth = 0;
 
-  displayLines.forEach(line => {
+  displayLines.forEach((line, lineIndex) => {
     const segments = parseMarkdownLine(line);
-    let lineWidth = 0;
+    let lineWidth = lineIndex > 0 ? LAYOUT_CONFIG.WRAP_INDENT : 0;
     segments.forEach(seg => {
       if (measureCtx) {
         const segFontSize = seg.heading ? getHeadingFontSize(seg.heading) : ((seg.subscript || seg.superscript) ? fontSize * 0.7 : fontSize);
@@ -1564,14 +1580,14 @@ function renderNodes(nodes) {
 
     const totalLines = displayLines.length;
     tspanUpdate
-      .attr("x", line => {
+      .attr("x", (line, i) => {
         const segs = lineSegments.get(line) || [];
         if (segs.some(s => s.center)) {
           if (isVertical || dir === 0) return 0;
           const w = d.width || 0;
           return dir === -1 ? -w/2 : w/2;
         }
-        return x;
+        return i > 0 ? x + LAYOUT_CONFIG.WRAP_INDENT : x;
       })
       .style("text-anchor", line => {
         const segs = lineSegments.get(line) || [];

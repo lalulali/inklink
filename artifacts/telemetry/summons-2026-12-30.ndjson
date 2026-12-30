@@ -1,0 +1,5 @@
+{"ts":"2026-12-30T11:23:35.789Z","type":"session_start","agent":"product-manager"}
+{"ts":"2026-12-30T11:24:38.087Z","type":"agent_invoke","agent":"product-manager"}
+{"ts":"2026-12-30T11:24:38.272Z","type":"agent_invoke","agent":"product-manager"}
+{"ts":"2026-12-30T11:28:30.340Z","type":"agent_invoke","agent":"round-table"}
+{"ts":"2026-12-30T11:28:36.426Z","type":"agent_invoke","agent":"round-table"}

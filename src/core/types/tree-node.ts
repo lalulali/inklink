@@ -78,6 +78,7 @@ export interface NodeMetadata {
   displayContent?: string;
   sourceLine?: number;   // 0-based start line index
   sourceLineEnd?: number; // 0-based end line index
+  citations?: import('../parser/citations').FootnoteDefinition[]; // footnote definitions (root only)
 }
 
 /**

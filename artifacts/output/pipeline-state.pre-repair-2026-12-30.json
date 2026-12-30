@@ -1,0 +1,118 @@
+{
+  "project": {
+    "name": "inklink",
+    "type": "startup"
+  },
+  "created_at": "2026-09-28T03:24:13.920Z",
+  "last_updated": "2026-09-28T03:24:13.944Z",
+  "current_phase": "validation",
+  "phases": {
+    "validation": {
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "agents": [
+        "founder"
+      ]
+    },
+    "discovery": {
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "agents": [
+        "researcher",
+        "user-researcher"
+      ]
+    },
+    "research": {
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "agents": [
+        "researcher",
+        "user-researcher"
+      ]
+    },
+    "strategy": {
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "agents": [
+        "product-manager",
+        "product-designer"
+      ]
+    },
+    "architecture": {
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "agents": [
+        "architect"
+      ]
+    },
+    "planning": {
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "agents": [
+        "tech-lead"
+      ]
+    },
+    "execution": {
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "agents": [
+        "developer",
+        "code-reviewer",
+        "qa-engineer"
+      ]
+    },
+    "launch": {
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "agents": [
+        "devops-engineer",
+        "product-manager"
+      ]
+    },
+    "iteration": {
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "agents": [
+        "product-manager",
+        "data-analyst"
+      ]
+    },
+    "documentation": {
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "agents": [
+        "technical-writer"
+      ]
+    },
+    "retro": {
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "agents": [
+        "product-manager"
+      ]
+    }
+  },
+  "artifacts": {},
+  "change_requests": [],
+  "blockers": [],
+  "history": [],
+  "last_session_write": {
+    "agent": "core",
+    "timestamp": "2026-09-28T03:24:13.944Z",
+    "worked_on": "Citations as clickable links, 800px node width with hanging indent, VS Code 0.2.6 packaging",
+    "decisions": "Citations extracted from markdown and stored on root metadata; all nodes wrap at 800px with 12px hanging indent; VS Code extension repackaged as 0.2.6",
+    "next_step": "Verify citation tooltip rendering in browser and VS Code; test with real markdown files containing footnotes",
+    "blockers": "none"
+  }
+}

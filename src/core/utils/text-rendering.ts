@@ -61,7 +61,7 @@ export function wrapText(
 
   // Atomic regex extended to handle HTML tags including <a href> and inline code
   const atomicRegex =
-    /(`[^`]*`|\$.*?\$|==.*?==|\^.*?\^|~~.*?~~|~.*?~|!?\[(?:[^\[\]]|\[[^\[\]]*\])*\]\([^)]+\)|\*\*\*.*?\*\*\*|\*\*.*?\*\*|\*.*?\*|<a\b[^>]*>.*?<\/a>|<sub\b[^>]*>.*?<\/sub>|<sup\b[^>]*>.*?<\/sup>|<kbd\b[^>]*>.*?<\/kbd>|<mark\b[^>]*>.*?<\/mark>|<code>.*?<\/code>|<u\b[^>]*>.*?<\/u>|<span\b[^>]*>.*?<\/span>|<div\b[^>]*>.*?<\/div>|<p\b[^>]*>.*?<\/p>|<center\b[^>]*>.*?<\/center>|<h[1-6]\b[^>]*>.*?<\/h[1-6]>|<details\b[^>]*>.*?<\/details>|<li>.*?<\/li>|<ul>.*?<\/ul>|<ol>.*?<\/ol>|<em>.*?<\/em>|<i>.*?<\/i>|<strong>.*?<\/strong>|<b>.*?<\/b>|<img\b[^>]*>|<image\b[^>]*>)/gi;
+    /(`[^`]*`|\$.*?\$|==.*?==|\^.*?\^|~~.*?~~|~.*?~|\[[a-zA-Z0-9_-]+\](?!\()|!?\[(?:[^\[\]]|\[[^\[\]]*\])*\]\([^)]+\)|\*\*\*.*?\*\*\*|\*\*.*?\*\*|\*.*?\*|<a\b[^>]*>.*?<\/a>|<sub\b[^>]*>.*?<\/sub>|<sup\b[^>]*>.*?<\/sup>|<kbd\b[^>]*>.*?<\/kbd>|<mark\b[^>]*>.*?<\/mark>|<code>.*?<\/code>|<u\b[^>]*>.*?<\/u>|<span\b[^>]*>.*?<\/span>|<div\b[^>]*>.*?<\/div>|<p\b[^>]*>.*?<\/p>|<center\b[^>]*>.*?<\/center>|<h[1-6]\b[^>]*>.*?<\/h[1-6]>|<details\b[^>]*>.*?<\/details>|<li>.*?<\/li>|<ul>.*?<\/ul>|<ol>.*?<\/ol>|<em>.*?<\/em>|<i>.*?<\/i>|<strong>.*?<\/strong>|<b>.*?<\/b>|<img\b[^>]*>|<image\b[^>]*>)/gi;
 
   rawLines.forEach((rawLine) => {
     // Strip all internal placeholders (code, quote, image, table) for line counting.
@@ -94,6 +94,10 @@ export function wrapText(
     });
 
     let currentLine = '';
+    let hasContentLine = wrapped.some((line) => line.length > 0);
+    let activeMaxWidth = hasContentLine
+      ? Math.max(1, maxWidth - LAYOUT_CONFIG.WRAP_INDENT)
+      : maxWidth;
     tokens.forEach((token) => {
       if (!token) return;
 
@@ -111,9 +115,11 @@ export function wrapText(
 
       const testWidth = measureFn(measureText, font);
 
-      if (testWidth > maxWidth && currentLine) {
+      if (testWidth > activeMaxWidth && currentLine) {
         wrapped.push(currentLine.trimEnd());
         currentLine = token;
+        hasContentLine = true;
+        activeMaxWidth = Math.max(1, maxWidth - LAYOUT_CONFIG.WRAP_INDENT);
       } else {
         currentLine = testLine;
       }
@@ -177,7 +183,7 @@ function decodeHtmlEntities(text: string): string {
     .replace(/&amp;/g, '&');
 }
 
-export function parseMarkdownLine(line: string): {
+export function parseMarkdownLine(line: string, citationIds?: Set<string>): {
   text: string;
   bold?: boolean;
   italic?: boolean;
@@ -195,6 +201,7 @@ export function parseMarkdownLine(line: string): {
   heading?: number;
   bullet?: boolean;
   math?: boolean;
+  citation?: string;
 }[] {
   const segments: any[] = [];
   line = decodeHtmlEntities(line);
@@ -205,7 +212,7 @@ export function parseMarkdownLine(line: string): {
 
   // Regex matches inline code first, then markers, then links/images, then HTML tags
   const regex =
-    /(`[^`]*`|\$.*?\$|==.*?==|\^.*?\^|\[[ xX]\]|\*\*\*.*?\*\*\*|\*\*.*?\*\*|\*.*?\*|~~.*?~~|~.*?~|\[.*?\]\(.*?\)|<a\b[^>]*>.*?<\/a>|<sub\b[^>]*>.*?<\/sub>|<sup\b[^>]*>.*?<\/sup>|<kbd\b[^>]*>.*?<\/kbd>|<mark\b[^>]*>.*?<\/mark>|<code>.*?<\/code>|<u\b[^>]*>.*?<\/u>|<span\b[^>]*>.*?<\/span>|<div\b[^>]*>.*?<\/div>|<p\b[^>]*>.*?<\/p>|<center\b[^>]*>.*?<\/center>|<h[1-6]\b[^>]*>.*?<\/h[1-6]>|<details\b[^>]*>.*?<\/details>|<li>.*?<\/li>|<ul>.*?<\/ul>|<ol>.*?<\/ol>|<em>.*?<\/em>|<i>.*?<\/i>|<strong>.*?<\/strong>|<b>.*?<\/b>|<img\b[^>]*>|<image\b[^>]*>)/gi;
+    /(`[^`]*`|\$.*?\$|==.*?==|\^.*?\^|\[[ xX]\]|\*\*\*.*?\*\*\*|\*\*.*?\*\*|\*.*?\*|~~.*?~~|~.*?~|\[[a-zA-Z0-9_-]+\](?!\()|\[.*?\]\(.*?\)|<a\b[^>]*>.*?<\/a>|<sub\b[^>]*>.*?<\/sub>|<sup\b[^>]*>.*?<\/sup>|<kbd\b[^>]*>.*?<\/kbd>|<mark\b[^>]*>.*?<\/mark>|<code>.*?<\/code>|<u\b[^>]*>.*?<\/u>|<span\b[^>]*>.*?<\/span>|<div\b[^>]*>.*?<\/div>|<p\b[^>]*>.*?<\/p>|<center\b[^>]*>.*?<\/center>|<h[1-6]\b[^>]*>.*?<\/h[1-6]>|<details\b[^>]*>.*?<\/details>|<li>.*?<\/li>|<ul>.*?<\/ul>|<ol>.*?<\/ol>|<em>.*?<\/em>|<i>.*?<\/i>|<strong>.*?<\/strong>|<b>.*?<\/b>|<img\b[^>]*>|<image\b[^>]*>)/gi;
   const parts = line.split(regex);
 
   parts.forEach((part) => {
@@ -243,60 +250,61 @@ export function parseMarkdownLine(line: string): {
       if (isImage) {
         segments.push({ text: `!${title}`, link: url });
       } else {
-        const innerSegments = parseMarkdownLine(title);
+        const innerSegments = parseMarkdownLine(title, citationIds);
         innerSegments.forEach((s) => segments.push({ ...s, link: url }));
       }
     } else if (part.startsWith('***') && part.endsWith('***')) {
-      const innerSegments = parseMarkdownLine(part.slice(3, -3));
+      const innerSegments = parseMarkdownLine(part.slice(3, -3), citationIds);
       innerSegments.forEach((s) => segments.push({ ...s, bold: true, italic: true }));
     } else if (part.startsWith('**') && part.endsWith('**')) {
-      const innerSegments = parseMarkdownLine(part.slice(2, -2));
+      const innerSegments = parseMarkdownLine(part.slice(2, -2), citationIds);
       innerSegments.forEach((s) => segments.push({ ...s, bold: true }));
     } else if (part.startsWith('*') && part.endsWith('*')) {
-      const innerSegments = parseMarkdownLine(part.slice(1, -1));
+      const innerSegments = parseMarkdownLine(part.slice(1, -1), citationIds);
       innerSegments.forEach((s) => segments.push({ ...s, italic: true }));
     } else if (part.startsWith('~~') && part.endsWith('~~')) {
-      const innerSegments = parseMarkdownLine(part.slice(2, -2));
+      const innerSegments = parseMarkdownLine(part.slice(2, -2), citationIds);
       innerSegments.forEach((s) => segments.push({ ...s, strikethrough: true }));
     } else if (part.startsWith('~') && part.endsWith('~')) {
       segments.push({ text: part.slice(1, -1), subscript: true });
     } else if (part.startsWith('^') && part.endsWith('^')) {
       segments.push({ text: part.slice(1, -1), superscript: true });
     } else if (part.startsWith('==') && part.endsWith('==')) {
-      const innerSegments = parseMarkdownLine(part.slice(2, -2));
+      const innerSegments = parseMarkdownLine(part.slice(2, -2), citationIds);
       innerSegments.forEach((s) => segments.push({ ...s, highlight: true }));
     } else if (/^<a\b[^>]*href=["'](.*?)["'][^>]*>(.*?)<\/a>$/i.test(part)) {
       const match = part.match(/^<a\b[^>]*href=["'](.*?)["'][^>]*>(.*?)<\/a>$/i);
       const url = match ? match[1] : '';
       const text = match ? match[2] : '';
-      const innerSegments = parseMarkdownLine(text);
+      const innerSegments = parseMarkdownLine(text, citationIds);
       innerSegments.forEach((s) => segments.push({ ...s, link: url }));
     } else if (/^<sub\b[^>]*>(.*?)<\/sub>$/i.test(part)) {
-      const innerSegments = parseMarkdownLine(part.replace(/^<sub\b[^>]*>(.*?)<\/sub>$/i, '$1'));
+      const innerSegments = parseMarkdownLine(part.replace(/^<sub\b[^>]*>(.*?)<\/sub>$/i, '$1'), citationIds);
       innerSegments.forEach((s) => segments.push({ ...s, subscript: true }));
     } else if (/^<sup\b[^>]*>(.*?)<\/sup>$/i.test(part)) {
-      const innerSegments = parseMarkdownLine(part.replace(/^<sup\b[^>]*>(.*?)<\/sup>$/i, '$1'));
+      const innerSegments = parseMarkdownLine(part.replace(/^<sup\b[^>]*>(.*?)<\/sup>$/i, '$1'), citationIds);
       innerSegments.forEach((s) => segments.push({ ...s, superscript: true }));
     } else if (/^<kbd\b[^>]*>(.*?)<\/kbd>$/i.test(part)) {
       segments.push({ text: part.replace(/^<kbd\b[^>]*>(.*?)<\/kbd>$/i, '$1'), keyboard: true });
     } else if (/^<code\b[^>]*>(.*?)<\/code>$/i.test(part)) {
       segments.push({ text: part.replace(/^<code\b[^>]*>(.*?)<\/code>$/i, '$1'), keyboard: true });
     } else if (/^<mark\b[^>]*>(.*?)<\/mark>$/i.test(part)) {
-      const innerSegments = parseMarkdownLine(part.replace(/^<mark\b[^>]*>(.*?)<\/mark>$/i, '$1'));
+      const innerSegments = parseMarkdownLine(part.replace(/^<mark\b[^>]*>(.*?)<\/mark>$/i, '$1'), citationIds);
       innerSegments.forEach((s) => segments.push({ ...s, highlight: true }));
     } else if (/^<u\b[^>]*>(.*?)<\/u>$/i.test(part)) {
-      const innerSegments = parseMarkdownLine(part.replace(/^<u\b[^>]*>(.*?)<\/u>$/i, '$1'));
+      const innerSegments = parseMarkdownLine(part.replace(/^<u\b[^>]*>(.*?)<\/u>$/i, '$1'), citationIds);
       innerSegments.forEach((s) => segments.push({ ...s, underline: true }));
     } else if (/^<center\b[^>]*>(.*?)<\/center>$/i.test(part)) {
       const innerSegments = parseMarkdownLine(
-        part.replace(/^<center\b[^>]*>(.*?)<\/center>$/i, '$1')
+        part.replace(/^<center\b[^>]*>(.*?)<\/center>$/i, '$1'),
+        citationIds
       );
       innerSegments.forEach((s) => segments.push({ ...s, center: true }));
     } else if (/^<h([1-6])\b[^>]*>(.*?)<\/h\1>$/i.test(part)) {
       const match = part.match(/^<h([1-6])\b[^>]*>(.*?)<\/h\1>$/i);
       const level = parseInt(match![1]);
       const text = match![2];
-      const innerSegments = parseMarkdownLine(text);
+      const innerSegments = parseMarkdownLine(text, citationIds);
       innerSegments.forEach((s) => segments.push({ ...s, heading: level }));
     } else if (/^<details\b[^>]*>(.*?)<\/details>$/i.test(part)) {
       // For details, we might just show the primary content or a "Spoiler" tag for now
@@ -315,10 +323,10 @@ export function parseMarkdownLine(line: string): {
 
       if (tag === 'li') {
         segments.push({ text: ' • ', bullet: true });
-        const innerSegments = parseMarkdownLine(text);
+        const innerSegments = parseMarkdownLine(text, citationIds);
         segments.push(...innerSegments);
       } else {
-        const innerSegments = parseMarkdownLine(text);
+        const innerSegments = parseMarkdownLine(text, citationIds);
         segments.push(...innerSegments);
       }
     } else if (/^<\/?(ul|ol)\b[^>]*>$/i.test(part)) {
@@ -330,7 +338,7 @@ export function parseMarkdownLine(line: string): {
       const text = match ? match[2] : '';
       const isBold = tag === 'strong' || tag === 'b';
       const isItalic = tag === 'em' || tag === 'i';
-      const innerSegments = parseMarkdownLine(text);
+      const innerSegments = parseMarkdownLine(text, citationIds);
       innerSegments.forEach((s) => {
         segments.push({
           ...s,
@@ -344,6 +352,15 @@ export function parseMarkdownLine(line: string): {
     } else if (part.match(/^\[([ xX])\]$/)) {
       const match = part.match(/^\[([ xX])\]$/);
       segments.push({ text: '', checkbox: true, checked: match![1].toLowerCase() === 'x' });
+    } else if (part.match(/^\[[a-zA-Z0-9_-]+\]$/)) {
+      // Citation reference [N] — not a markdown link (no parentheses)
+      // Extract ID by stripping brackets (no capturing group available)
+      const citationId = part.slice(1, -1);
+      if (!citationIds || citationIds.has(citationId)) {
+        segments.push({ text: part, citation: citationId });
+      } else {
+        segments.push({ text: part });
+      }
     } else {
       segments.push({ text: part });
     }

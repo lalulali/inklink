@@ -824,15 +824,18 @@ export function MarkdownEditor({ onClose }: { onClose?: () => void }) {
 			}
 
 			const now = Date.now();
-			// Immediate parse if it's been more than 500ms since last parse (start of typing)
-			if (now - lastParseTimeRef.current > 500) {
+			const isLargeDoc = val.length > 20000;
+			const debounceMs = val.length > 100000 ? 300 : isLargeDoc ? 120 : 50;
+			// Immediate parse if it's been more than 500ms since last parse (start of typing).
+			// Large documents debounce instead so a full parse/layout does not block every keystroke.
+			if (!isLargeDoc && now - lastParseTimeRef.current > 500) {
 				processUpdate(val);
 				lastParseTimeRef.current = now;
 			} else {
 				debounceTimerRef.current = setTimeout(() => {
 					processUpdate(val);
 					lastParseTimeRef.current = Date.now();
-				}, 50); // Aggressive 50ms debounce for near real-time feel
+				}, debounceMs);
 			}
 		},
 		[processUpdate],

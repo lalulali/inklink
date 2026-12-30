@@ -1,0 +1,217 @@
+{
+  "project": {
+    "name": "inklink",
+    "type": "startup"
+  },
+  "created_at": "2026-09-28T03:24:13.920Z",
+  "last_updated": "2026-12-30T11:28:36.250Z",
+  "current_phase": "iteration",
+  "phases": {
+    "validation": {
+      "status": "skipped",
+      "started_at": null,
+      "completed_at": null,
+      "agents": [
+        "founder"
+      ],
+      "note": "Not tracked. Product shipped v0.2.6 before the pipeline state worked; this phase was never run or gated through Vespyr. Recorded as skipped, not complete."
+    },
+    "discovery": {
+      "status": "skipped",
+      "started_at": null,
+      "completed_at": null,
+      "agents": [
+        "researcher",
+        "user-researcher"
+      ],
+      "note": "Not tracked. Product shipped v0.2.6 before the pipeline state worked; this phase was never run or gated through Vespyr. Recorded as skipped, not complete."
+    },
+    "research": {
+      "status": "skipped",
+      "started_at": null,
+      "completed_at": null,
+      "agents": [
+        "researcher",
+        "user-researcher"
+      ],
+      "note": "Not tracked. Product shipped v0.2.6 before the pipeline state worked; this phase was never run or gated through Vespyr. Recorded as skipped, not complete."
+    },
+    "strategy": {
+      "status": "skipped",
+      "started_at": null,
+      "completed_at": null,
+      "agents": [
+        "product-manager",
+        "product-designer"
+      ],
+      "note": "Not tracked. Product shipped v0.2.6 before the pipeline state worked; this phase was never run or gated through Vespyr. Recorded as skipped, not complete."
+    },
+    "architecture": {
+      "status": "skipped",
+      "started_at": null,
+      "completed_at": null,
+      "agents": [
+        "architect"
+      ],
+      "note": "Not tracked. Product shipped v0.2.6 before the pipeline state worked; this phase was never run or gated through Vespyr. Recorded as skipped, not complete."
+    },
+    "planning": {
+      "status": "skipped",
+      "started_at": null,
+      "completed_at": null,
+      "agents": [
+        "tech-lead"
+      ],
+      "note": "Not tracked. Product shipped v0.2.6 before the pipeline state worked; this phase was never run or gated through Vespyr. Recorded as skipped, not complete."
+    },
+    "execution": {
+      "status": "skipped",
+      "started_at": null,
+      "completed_at": null,
+      "agents": [
+        "developer",
+        "code-reviewer",
+        "qa-engineer"
+      ],
+      "note": "Not tracked. Product shipped v0.2.6 before the pipeline state worked; this phase was never run or gated through Vespyr. Recorded as skipped, not complete."
+    },
+    "launch": {
+      "status": "skipped",
+      "started_at": null,
+      "completed_at": null,
+      "agents": [
+        "devops-engineer",
+        "product-manager"
+      ],
+      "note": "Not tracked. Product shipped v0.2.6 before the pipeline state worked; this phase was never run or gated through Vespyr. Recorded as skipped, not complete."
+    },
+    "iteration": {
+      "status": "in-progress",
+      "started_at": "2026-12-30T11:23:35.592Z",
+      "completed_at": null,
+      "agents": [
+        "product-manager",
+        "data-analyst"
+      ]
+    },
+    "documentation": {
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "agents": [
+        "technical-writer"
+      ]
+    },
+    "retro": {
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "agents": [
+        "product-manager"
+      ]
+    }
+  },
+  "artifacts": {
+    "07-iteration/analytics-insights.md": {
+      "agent": "product-manager",
+      "completed_at": "2026-12-30T11:24:37.730Z",
+      "version": 1,
+      "phase": "iteration"
+    },
+    "07-iteration/iteration-backlog.md": {
+      "agent": "product-manager",
+      "completed_at": "2026-12-30T11:24:38.174Z",
+      "version": 1,
+      "phase": "iteration"
+    },
+    "artifacts/output/roundtable/review-implementation-bugs_native_1.md": {
+      "agent": "round-table",
+      "completed_at": "2026-12-30T11:28:30.232Z",
+      "version": null,
+      "phase": "iteration"
+    },
+    "roundtable/review-implementation-bugs_native_1.md": {
+      "agent": "round-table",
+      "completed_at": "2026-12-30T11:28:36.249Z",
+      "version": 1,
+      "phase": "iteration"
+    }
+  },
+  "change_requests": [],
+  "blockers": [],
+  "history": [
+    {
+      "action": "state-repair",
+      "from": "validation",
+      "to": "iteration",
+      "reason": "Pipeline was stuck at validation (all phases pending) for a live product on v0.2.6. Marked untracked pre-pipeline phases skipped and set current phase to iteration for the improvement cycle.",
+      "timestamp": "2026-12-30T11:23:35.593Z"
+    },
+    {
+      "action": "artifact-complete",
+      "agent": "product-manager",
+      "artifact": "07-iteration/analytics-insights.md",
+      "version": 1,
+      "tokens": null,
+      "tokens_unknown": true,
+      "tokens_source": "unavailable:no_native_usage",
+      "artifact_token_estimate": 1645,
+      "artifact_missing": false,
+      "duration_ms": null,
+      "timestamp": "2026-12-30T11:24:37.733Z"
+    },
+    {
+      "action": "artifact-complete",
+      "agent": "product-manager",
+      "artifact": "07-iteration/iteration-backlog.md",
+      "version": 1,
+      "tokens": null,
+      "tokens_unknown": true,
+      "tokens_source": "unavailable:no_native_usage",
+      "artifact_token_estimate": 2025,
+      "artifact_missing": false,
+      "duration_ms": null,
+      "timestamp": "2026-12-30T11:24:38.176Z"
+    },
+    {
+      "action": "artifact-complete",
+      "agent": "round-table",
+      "artifact": "artifacts/output/roundtable/review-implementation-bugs_native_1.md",
+      "version": null,
+      "tokens": null,
+      "tokens_unknown": true,
+      "tokens_source": "unavailable:artifact_missing",
+      "artifact_token_estimate": null,
+      "artifact_missing": true,
+      "duration_ms": null,
+      "timestamp": "2026-12-30T11:28:30.233Z"
+    },
+    {
+      "action": "artifact-complete",
+      "agent": "round-table",
+      "artifact": "roundtable/review-implementation-bugs_native_1.md",
+      "version": 1,
+      "tokens": null,
+      "tokens_unknown": true,
+      "tokens_source": "unavailable:no_native_usage",
+      "artifact_token_estimate": 2044,
+      "artifact_missing": false,
+      "duration_ms": null,
+      "timestamp": "2026-12-30T11:28:36.250Z"
+    }
+  ],
+  "last_session_write": {
+    "agent": "round-table",
+    "timestamp": "2026-12-30T11:28:30.106Z",
+    "worked_on": "Roundtable review of current Inklink implementation and large-map report; fixed confirmed bugs with regression tests",
+    "decisions": "Fixed Markdown-link/citation precedence; VS Code #L range and 1-based line handling; large-map link culling and SVG export restoration; left-side culling boxes; export wrap config; stale measurement cache; source-line drift; fenced/multiline footnotes; blank-line parsing; hanging-indent width; layout/render performance; tooltip timer races",
+    "next_step": "Run final owner acceptance on the supplied large Business Continuity Plan map; remaining optional perf work: minimap transform-loop optimization and worker-based parsing",
+    "blockers": "none"
+  },
+  "last_session_start": {
+    "agent": "product-manager",
+    "domain": "product",
+    "goal": "Draft improvement backlog for Inklink",
+    "timestamp": "2026-12-30T11:23:35.679Z"
+  }
+}
